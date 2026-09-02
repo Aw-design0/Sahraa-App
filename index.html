@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>برنامج حساب السهرات الإضافية</title>
+    <!-- استخدام Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- خط عربي جميل -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* تصميم الرسالة المنبثقة (Toast) */
+        #toast {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="text-slate-800 p-4 md:p-8">
+
+    <!-- رسالة التنبيه (Toast) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-lg shadow-xl text-white z-50 text-center w-11/12 max-w-md font-semibold">
+        رسالة
+    </div>
+
+    <div class="max-w-4xl mx-auto space-y-6">
+        
+        <!-- الترويسة -->
+        <header class="bg-indigo-600 text-white rounded-2xl p-6 shadow-lg flex items-center gap-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-yellow-300"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <div>
+                <h1 class="text-2xl font-bold">برنامج حساب السهرات الإضافية</h1>
+                <p class="text-indigo-200 text-sm mt-1">يحفظ بياناتك تلقائياً على هذا المتصفح</p>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- العمود الأيمن: أزرار التسجيل -->
+            <div class="md:col-span-1 space-y-6">
+                <!-- بطاقة التسجيل السريع -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 text-center">
+                    <h2 class="text-lg font-bold mb-4 text-slate-700">هل أنت سهران الآن؟</h2>
+                    <button onclick="addShiftNow()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+                        <span>تسجيل سهرة اليوم</span>
+                    </button>
+                </div>
+
+                <!-- بطاقة التسجيل اليدوي -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-bold mb-4 text-slate-700">تسجيل سهرة بتاريخ سابق</h2>
+                    <div class="space-y-3">
+                        <input type="date" id="manualDateInput" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button onclick="addManualShift()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 px-4 rounded-lg transition-all">
+                            إضافة للتاريخ المحدد
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- العمود الأيسر: الإحصائيات والتفاصيل -->
+            <div class="md:col-span-2 space-y-6">
+                
+                <!-- بطاقة الفلترة -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <h2 class="text-lg font-bold mb-4 text-slate-700 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-600"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
+                        <span>تحديد الفترة لحساب السهرات</span>
+                    </h2>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-500 mb-1">السنة</label>
+                            <select id="yearFilter" onchange="renderShifts()" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-500 mb-1">الشهر</label>
+                            <select id="monthFilter" onchange="renderShifts()" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                                <option value="0">يناير</option>
+                                <option value="1">فبراير</option>
+                                <option value="2">مارس</option>
+                                <option value="3">أبريل</option>
+                                <option value="4">مايو</option>
+                                <option value="5">يونيو</option>
+                                <option value="6">يوليو</option>
+                                <option value="7">أغسطس</option>
+                                <option value="8">سبتمبر</option>
+                                <option value="9">أكتوبر</option>
+                                <option value="10">نوفمبر</option>
+                                <option value="11">ديسمبر</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-500 mb-1">الفترة</label>
+                            <select id="periodFilter" onchange="renderShifts()" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                                <option value="all">كل الشهر (1 إلى النهاية)</option>
+                                <option value="first_half">النصف الأول (1 إلى 15)</option>
+                                <option value="second_half">النصف الثاني (16 إلى النهاية)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة النتيجة -->
+                <div class="bg-indigo-50 rounded-2xl p-6 border border-indigo-200 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-indigo-900 font-bold text-xl mb-1">إجمالي السهرات المحسوبة</h3>
+                        <p id="resultText" class="text-indigo-700 text-sm font-medium">جاري الحساب...</p>
+                    </div>
+                    <div id="resultCount" class="bg-indigo-600 text-white text-4xl font-bold w-20 h-20 rounded-full flex items-center justify-center shadow-md">
+                        0
+                    </div>
+                </div>
+
+                <!-- التفاصيل والقائمة -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-700">تفاصيل السهرات في الفترة المحددة</h3>
+                    </div>
+                    <ul id="shiftsList" class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto">
+                        <!-- سيتم تعبئة القائمة هنا بواسطة الجافاسكريبت -->
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- كود البرمجة (الجافاسكريبت) -->
+    <script>
+        // 1. استدعاء البيانات المحفوظة أو إنشاء مصفوفة فارغة
+        let shifts = JSON.parse(localStorage.getItem('my_overtime_shifts')) || [];
+
+        // إعداد الفلاتر عند تحميل الصفحة
+        const currentDate = new Date();
+        const currentYear = currentDate.getFullYear();
+        const currentMonth = currentDate.getMonth();
+
+        // تعبئة قائمة السنوات
+        const yearSelect = document.getElementById('yearFilter');
+        for (let i = currentYear - 2; i <= currentYear + 1; i++) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.text = i;
+            if (i === currentYear) option.selected = true;
+            yearSelect.appendChild(option);
+        }
+        // تعيين الشهر الحالي
+        document.getElementById('monthFilter').value = currentMonth;
+
+        // دالة لإظهار التنبيهات
+        function showNotification(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            
+            if (type === 'error') {
+                toast.classList.remove('bg-green-500', 'bg-indigo-600');
+                toast.classList.add('bg-red-500');
+            } else if (type === 'info') {
+                toast.classList.remove('bg-green-500', 'bg-red-500');
+                toast.classList.add('bg-indigo-600');
+            } else {
+                toast.classList.remove('bg-red-500', 'bg-indigo-600');
+                toast.classList.add('bg-green-500');
+            }
+
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000); // يختفي بعد 4 ثواني
+        }
+
+        // دالة للتأكد هل تم تسجيل سهرة في نفس اليوم مسبقاً؟
+        function isDuplicate(newDateStr) {
+            const newDateObj = new Date(newDateStr);
+            return shifts.some(shift => {
+                const existingDate = new Date(shift.date);
+                return existingDate.getFullYear() === newDateObj.getFullYear() &&
+                       existingDate.getMonth() === newDateObj.getMonth() &&
+                       existingDate.getDate() === newDateObj.getDate();
+            });
+        }
+
+        // تسجيل سهرة اليوم
+        function addShiftNow() {
+            const now = new Date();
+            if (isDuplicate(now)) {
+                showNotification('لقد قمت بتسجيل سهرة هذا اليوم مسبقاً! الرجاء مراجعة القائمة.', 'error');
+                return;
+            }
+            saveShift(now);
+            showNotification(`تم تسجيل سهرة اليوم (${now.toLocaleDateString('ar-EG')}) بنجاح!`, 'success');
+        }
+
+        // تسجيل سهرة يدوية
+        function addManualShift() {
+            const dateInput = document.getElementById('manualDateInput').value;
+            if (!dateInput) {
+                showNotification('الرجاء اختيار التاريخ أولاً', 'error');
+                return;
+            }
+            
+            const selectedDate = new Date(dateInput);
+            if (isDuplicate(selectedDate)) {
+                showNotification('هذا اليوم مسجل مسبقاً في القائمة!', 'error');
+                return;
+            }
+            saveShift(selectedDate);
+            showNotification(`تم تسجيل السهرة ليوم ${selectedDate.toLocaleDateString('ar-EG')} بنجاح!`, 'success');
+            document.getElementById('manualDateInput').value = ''; // تفريغ الحقل
+        }
+
+        // حفظ السهرة في الذاكرة وتحديث العرض
+        function saveShift(dateObj) {
+            const newShift = {
+                id: Date.now(), // رقم فريد
+                date: dateObj.toISOString()
+            };
+            shifts.push(newShift);
+            // ترتيب من الأحدث للأقدم
+            shifts.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            // حفظ في المتصفح
+            localStorage.setItem('my_overtime_shifts', JSON.stringify(shifts));
+            
+            // تحديث الواجهة
+            renderShifts();
+        }
+
+        // حذف سهرة
+        function deleteShift(id) {
+            // نستخدم custom UI logic للابتعاد عن alert الافتراضي قدر الامكان، هنا نستخدم confirm بسيط او نحذف مباشرة مع تنبيه
+            shifts = shifts.filter(shift => shift.id !== id);
+            localStorage.setItem('my_overtime_shifts', JSON.stringify(shifts));
+            showNotification('تم حذف السهرة بنجاح.', 'info');
+            renderShifts();
+        }
+
+        // دالة الفلترة وتحديث الشاشة (تعمل دائماً)
+        function renderShifts() {
+            const selectedYear = parseInt(document.getElementById('yearFilter').value);
+            const selectedMonth = parseInt(document.getElementById('monthFilter').value);
+            const selectedPeriod = document.getElementById('periodFilter').value;
+            const monthName = document.getElementById('monthFilter').options[selectedMonth].text;
+
+            // الفلترة
+            const filteredShifts = shifts.filter(shift => {
+                const d = new Date(shift.date);
+                if (d.getFullYear() !== selectedYear || d.getMonth() !== selectedMonth) return false;
+                
+                const day = d.getDate();
+                if (selectedPeriod === 'first_half') return day >= 1 && day <= 15;
+                if (selectedPeriod === 'second_half') return day >= 16;
+                return true; // في حال all
+            });
+
+            // تحديث الرقم الإجمالي
+            document.getElementById('resultCount').innerText = filteredShifts.length;
+            
+            // تحديث النص الوصفي
+            let periodText = 'طوال الشهر';
+            if(selectedPeriod === 'first_half') periodText = 'من يوم 1 إلى 15';
+            if(selectedPeriod === 'second_half') periodText = 'من يوم 16 لآخر الشهر';
+            document.getElementById('resultText').innerText = `في شهر ${monthName} ${selectedYear} (${periodText})`;
+
+            // تحديث القائمة
+            const listEl = document.getElementById('shiftsList');
+            listEl.innerHTML = ''; // مسح القديم
+
+            if (filteredShifts.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-8 text-center text-slate-500">
+                        <p class="font-semibold">لا يوجد سهرات مسجلة في هذه الفترة.</p>
+                    </div>`;
+                return;
+            }
+
+            filteredShifts.forEach((shift, index) => {
+                const d = new Date(shift.date);
+                const li = document.createElement('li');
+                li.className = "p-4 hover:bg-slate-100 transition-colors flex items-center justify-between";
+                li.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="bg-indigo-100 text-indigo-700 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">
+                            ${filteredShifts.length - index}
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-800">
+                                ${d.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="deleteShift(${shift.id})" class="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-full transition-colors" title="حذف هذا اليوم">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                    </button>
+                `;
+                listEl.appendChild(li);
+            });
+        }
+
+        // تشغيل العرض لأول مرة عند فتح الصفحة
+        renderShifts();
+    </script>
+</body>
+</html>
