@@ -3,313 +3,1982 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>برنامج حساب السهرات الإضافية</title>
-    <!-- استخدام Tailwind CSS للتصميم -->
+    <title>نظام إدارة العمل والهندسة والرواتب | م. تصميم ميكانيكي</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- خط عربي جميل -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- خط القاهرة -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- مكتبة توليد وتنزيل PDF مباشرة للموبايل والكمبيوتر -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         body {
             font-family: 'Cairo', sans-serif;
-            background-color: #f8fafc;
+            background: radial-gradient(circle at top right, #1c1917, #09090b 65%, #000000);
+            color: #f4f4f5;
+            min-height: 100vh;
         }
-        /* تصميم الرسالة المنبثقة (Toast) */
+        /* إخفاء شريط التمرير مع السماح بالتمرير */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* تأثير الزجاج الفاخر (Dark Gold Glassmorphism) */
+        .glass-panel {
+            background: rgba(24, 24, 27, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+        }
+        .glass-sub {
+            background: rgba(9, 9, 11, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .gold-btn {
+            background: linear-gradient(135deg, #d4af37 0%, #b48a1e 100%);
+            color: #09090b;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+        }
+        .gold-btn:hover {
+            background: linear-gradient(135deg, #e5c158 0%, #c59b27 100%);
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.45);
+        }
+        .gold-text {
+            color: #e5c158;
+        }
+        .dark-input {
+            background: rgba(9, 9, 11, 0.75) !important;
+            border: 1px solid rgba(212, 175, 55, 0.25) !important;
+            color: #f4f4f5 !important;
+        }
+        .dark-input:focus {
+            border-color: #d4af37 !important;
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2) !important;
+        }
+
+        /* تأثير التنبيهات */
         #toast {
             visibility: hidden;
             opacity: 0;
-            transition: opacity 0.3s, visibility 0.3s;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
         }
         #toast.show {
             visibility: visible;
             opacity: 1;
+            transform: translateY(0);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #d4af37 0%, #aa8018 100%);
+            color: #09090b !important;
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35);
+        }
+        /* تأثير الخصوصية والتمويه (Blur) */
+        .privacy-blur {
+            filter: blur(8px);
+            user-select: none;
+            transition: filter 0.3s ease;
+        }
+        .privacy-unblurred {
+            filter: blur(0);
+            transition: filter 0.3s ease;
+        }
+        /* تنسيقات الطباعة واستخراج الـ PDF */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #111827 !important;
+                padding: 0 !important;
+            }
+            header, nav, #toast, .no-print {
+                display: none !important;
+            }
+            #print-report-area {
+                display: block !important;
+                background: #ffffff !important;
+                color: #111827 !important;
+            }
         }
     </style>
 </head>
-<body class="text-slate-800 p-4 md:p-8">
+<body class="pb-24 md:pb-10 selection:bg-amber-500/30 selection:text-amber-200">
 
-    <!-- رسالة التنبيه (Toast) -->
-    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-lg shadow-xl text-white z-50 text-center w-11/12 max-w-md font-semibold">
-        رسالة
+    <!-- رسالة التنبيه الذكية -->
+    <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl shadow-2xl text-white z-50 text-center w-11/12 max-w-md font-bold flex items-center justify-center gap-2 border border-white/10 backdrop-blur-md">
+        <i id="toastIcon" class="fa-solid fa-circle-check"></i>
+        <span id="toastMsg">تم الحفظ</span>
     </div>
 
-    <div class="max-w-4xl mx-auto space-y-6">
-        
-        <!-- الترويسة -->
-        <header class="bg-indigo-600 text-white rounded-2xl p-6 shadow-lg flex items-center gap-4">
-            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-yellow-300"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-            <div>
-                <h1 class="text-2xl font-bold">برنامج حساب السهرات الإضافية</h1>
-                <p class="text-indigo-200 text-sm mt-1">يحفظ بياناتك تلقائياً على هذا المتصفح</p>
+    <!-- الشريط العلوي الزجاجي -->
+    <header class="glass-panel border-b border-amber-500/20 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="bg-gradient-to-br from-amber-400/20 to-amber-600/10 border border-amber-400/40 p-2.5 rounded-xl shadow-inner">
+                    <i class="fa-solid fa-gears text-xl gold-text"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg md:text-xl font-extrabold tracking-wide bg-gradient-to-l from-amber-200 via-amber-400 to-yellow-600 bg-clip-text text-transparent">نظام المهندس الشامل</h1>
+                    <p class="text-[11px] text-zinc-400">إدارة التصميم • تتبع الإنتاج • الرواتب والسهرات</p>
+                </div>
             </div>
-        </header>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- شريط التنقل الرئيسي (للكمبيوتر - متجاوب بدون انكسار) -->
+            <nav class="hidden md:flex items-center gap-1.5 bg-black/50 border border-amber-500/15 p-1.5 rounded-xl overflow-x-auto no-scrollbar">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn tab-active px-3.5 py-2 rounded-lg text-xs lg:text-sm font-bold transition whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-gauge-high"></i> الرئيسية
+                </button>
+                <button onclick="switchTab('finance')" id="nav-finance" class="nav-btn text-zinc-300 hover:text-amber-300 px-3.5 py-2 rounded-lg text-xs lg:text-sm font-bold transition whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-wallet"></i> الرواتب والحضور
+                </button>
+                <button onclick="switchTab('tasks')" id="nav-tasks" class="nav-btn text-zinc-300 hover:text-amber-300 px-3.5 py-2 rounded-lg text-xs lg:text-sm font-bold transition whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-compass-drafting"></i> مهام التصميم
+                </button>
+                <button onclick="switchTab('production')" id="nav-production" class="nav-btn text-zinc-300 hover:text-amber-300 px-3.5 py-2 rounded-lg text-xs lg:text-sm font-bold transition whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-industry"></i> الإنتاج والمراحل
+                </button>
+                <button onclick="switchTab('attendance')" id="nav-attendance" class="nav-btn text-zinc-300 hover:text-amber-300 px-3.5 py-2 rounded-lg text-xs lg:text-sm font-bold transition whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-moon"></i> السهرات والإجازات
+                </button>
+                <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn text-zinc-300 hover:text-amber-300 px-3.5 py-2 rounded-lg text-xs lg:text-sm font-bold transition whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-file-pdf"></i> التقارير PDF
+                </button>
+                <button onclick="switchTab('trash')" id="nav-trash" class="nav-btn text-zinc-300 hover:text-rose-300 px-3.5 py-2 rounded-lg text-xs lg:text-sm font-bold transition whitespace-nowrap flex items-center gap-2 relative">
+                    <i class="fa-solid fa-trash-can-arrow-up"></i> المحذوفات
+                    <span id="trashBadgeNav" class="hidden bg-rose-600 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn text-zinc-300 hover:text-amber-300 px-3.5 py-2 rounded-lg text-xs lg:text-sm font-bold transition whitespace-nowrap flex items-center gap-2">
+                    <i class="fa-solid fa-sliders"></i> الإعدادات
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- شريط التنقل السفلي (للموبايل) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 glass-panel border-t border-amber-500/25 flex justify-around p-2 z-40 overflow-x-auto no-scrollbar">
+        <button onclick="switchTab('dashboard')" id="mnav-dashboard" class="mnav-btn text-amber-400 flex flex-col items-center text-[11px] font-bold p-1 shrink-0">
+            <i class="fa-solid fa-gauge-high text-base mb-1"></i> الرئيسية
+        </button>
+        <button onclick="switchTab('finance')" id="mnav-finance" class="mnav-btn text-zinc-400 flex flex-col items-center text-[11px] font-bold p-1 shrink-0">
+            <i class="fa-solid fa-wallet text-base mb-1"></i> الرواتب
+        </button>
+        <button onclick="switchTab('tasks')" id="mnav-tasks" class="mnav-btn text-zinc-400 flex flex-col items-center text-[11px] font-bold p-1 shrink-0">
+            <i class="fa-solid fa-compass-drafting text-base mb-1"></i> مهامي
+        </button>
+        <button onclick="switchTab('production')" id="mnav-production" class="mnav-btn text-zinc-400 flex flex-col items-center text-[11px] font-bold p-1 shrink-0">
+            <i class="fa-solid fa-industry text-base mb-1"></i> الإنتاج
+        </button>
+        <button onclick="switchTab('attendance')" id="mnav-attendance" class="mnav-btn text-zinc-400 flex flex-col items-center text-[11px] font-bold p-1 shrink-0">
+            <i class="fa-solid fa-moon text-base mb-1"></i> السهرات
+        </button>
+        <button onclick="switchTab('reports')" id="mnav-reports" class="mnav-btn text-zinc-400 flex flex-col items-center text-[11px] font-bold p-1 shrink-0">
+            <i class="fa-solid fa-file-pdf text-base mb-1"></i> تقارير
+        </button>
+        <button onclick="switchTab('trash')" id="mnav-trash" class="mnav-btn text-zinc-400 flex flex-col items-center text-[11px] font-bold p-1 shrink-0 relative">
+            <i class="fa-solid fa-trash-can-arrow-up text-base mb-1"></i> المحذوفات
+        </button>
+        <button onclick="switchTab('settings')" id="mnav-settings" class="mnav-btn text-zinc-400 flex flex-col items-center text-[11px] font-bold p-1 shrink-0">
+            <i class="fa-solid fa-sliders text-base mb-1"></i> الإعدادات
+        </button>
+    </nav>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
+
+        <!-- ======================================================= -->
+        <!-- 1. الشاشة الرئيسية: مهام التصميم الميكانيكي والإنتاج     -->
+        <!-- ======================================================= -->
+        <section id="view-dashboard" class="view-section space-y-6">
             
-            <!-- العمود الأيمن: أزرار التسجيل -->
-            <div class="md:col-span-1 space-y-6">
-                <!-- بطاقة التسجيل السريع -->
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 text-center">
-                    <h2 class="text-lg font-bold mb-4 text-slate-700">هل أنت سهران الآن؟</h2>
-                    <button onclick="addShiftNow()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-95">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
-                        <span>تسجيل سهرة اليوم</span>
-                    </button>
+            <!-- أزرار الوصول السريع للعمل والإنتاج -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <button onclick="switchTab('tasks')" class="gold-btn p-3.5 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-play"></i> بدء تاسك تصميم جديد
+                </button>
+                <button onclick="switchTab('production')" class="glass-panel hover:border-amber-400/60 text-amber-300 p-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-gears"></i> أوردر / تحديث إنتاج
+                </button>
+                <button onclick="quickAddOvertime()" class="glass-panel hover:border-amber-400/60 text-zinc-100 p-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-moon gold-text"></i> تسجيل سهرة اليوم
+                </button>
+                <button onclick="switchTab('reports')" class="glass-panel hover:border-emerald-400/50 text-emerald-300 p-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-file-pdf"></i> استخراج تقرير PDF
+                </button>
+            </div>
+
+            <!-- مؤشرات الأداء الهندسي والإنتاجي -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="glass-panel rounded-2xl p-5 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-zinc-400">ساعات التصميم (الفترة المحددة)</p>
+                        <h3 class="text-2xl font-extrabold gold-text mt-1"><span id="dashEngHours">0</span> ساعة</h3>
+                    </div>
+                    <div class="bg-amber-500/15 border border-amber-500/30 gold-text p-3 rounded-xl text-xl"><i class="fa-solid fa-stopwatch"></i></div>
                 </div>
 
-                <!-- بطاقة التسجيل اليدوي -->
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                    <h2 class="text-lg font-bold mb-4 text-slate-700">تسجيل سهرة بتاريخ سابق</h2>
-                    <div class="space-y-3">
-                        <input type="date" id="manualDateInput" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500">
-                        <button onclick="addManualShift()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 px-4 rounded-lg transition-all">
-                            إضافة للتاريخ المحدد
+                <div class="glass-panel rounded-2xl p-5 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-zinc-400">حالة مهام التصميم الميكانيكي</p>
+                        <h3 class="text-2xl font-extrabold text-zinc-100 mt-1"><span id="dashActiveTasks">0</span> نشطة <span class="text-sm font-bold text-emerald-400">/ <span id="dashCompletedTasks">0</span> منجزة</span></h3>
+                    </div>
+                    <div class="bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 p-3 rounded-xl text-xl"><i class="fa-solid fa-compass-drafting"></i></div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-5 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-zinc-400">أوردرات الإنتاج النشطة</p>
+                        <h3 class="text-2xl font-extrabold text-amber-400 mt-1"><span id="dashActiveOrders">0</span> أوردر <span class="text-sm font-bold text-zinc-400">/ <span id="dashCompletedOrders">0</span> مكتمل</span></h3>
+                    </div>
+                    <div class="bg-amber-500/15 border border-amber-500/30 text-amber-400 p-3 rounded-xl text-xl"><i class="fa-solid fa-industry"></i></div>
+                </div>
+            </div>
+
+            <!-- ملخص المهام الهندسية + ملخص الإنتاج جنباً إلى جنب -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- ملخص مهام التصميم الميكانيكي -->
+                <div class="glass-panel rounded-2xl overflow-hidden">
+                    <div class="p-4 bg-black/40 border-b border-amber-500/15 flex justify-between items-center">
+                        <h3 class="font-bold text-zinc-100 flex items-center gap-2">
+                            <i class="fa-solid fa-compass-drafting gold-text"></i>
+                            <span>مهام التصميم الميكانيكي (اليوم / النشطة)</span>
+                        </h3>
+                        <button onclick="switchTab('tasks')" class="text-xs font-bold gold-text hover:underline">عرض الكل ←</button>
+                    </div>
+                    <div id="dashTasksList" class="p-4 space-y-3 max-h-96 overflow-y-auto">
+                        <!-- يُملأ تلقائياً -->
+                    </div>
+                </div>
+
+                <!-- ملخص تحركات الإنتاج -->
+                <div class="glass-panel rounded-2xl overflow-hidden">
+                    <div class="p-4 bg-black/40 border-b border-amber-500/15 flex justify-between items-center">
+                        <h3 class="font-bold text-zinc-100 flex items-center gap-2">
+                            <i class="fa-solid fa-industry gold-text"></i>
+                            <span>ملخص تحركات الإنتاج والمراحل</span>
+                        </h3>
+                        <button onclick="switchTab('production')" class="text-xs font-bold gold-text hover:underline">إدارة الإنتاج ←</button>
+                    </div>
+                    <div id="dashProdList" class="p-4 space-y-3 max-h-96 overflow-y-auto">
+                        <!-- يُملأ تلقائياً -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- 1.5 صفحة ملخص الرواتب والحضور والإجازات (FINANCE)       -->
+        <!-- ======================================================= -->
+        <section id="view-finance" class="view-section hidden space-y-6">
+            
+            <!-- شريط الفلترة العالمي للشهر والفترة -->
+            <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-2 gold-text font-bold">
+                    <i class="fa-solid fa-filter"></i>
+                    <span>فترة حساب الراتب والحضور والسهرات:</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                    <select id="dashYear" onchange="updateAllViews()" class="dark-input rounded-xl px-3 py-2 text-sm font-bold outline-none"></select>
+                    <select id="dashMonth" onchange="updateAllViews()" class="dark-input rounded-xl px-3 py-2 text-sm font-bold outline-none">
+                        <option value="0">يناير (1)</option><option value="1">فبراير (2)</option><option value="2">مارس (3)</option>
+                        <option value="3">أبريل (4)</option><option value="4">مايو (5)</option><option value="5">يونيو (6)</option>
+                        <option value="6">يوليو (7)</option><option value="7">أغسطس (8)</option><option value="8">سبتمبر (9)</option>
+                        <option value="9">أكتوبر (10)</option><option value="10">نوفمبر (11)</option><option value="11">ديسمبر (12)</option>
+                    </select>
+                    <select id="dashPeriod" onchange="updateAllViews()" class="dark-input rounded-xl px-3 py-2 text-sm font-bold text-amber-300 outline-none">
+                        <option value="all">الشهر كاملاً (1 - 31)</option>
+                        <option value="first_half">النصف الأول (1 - 15)</option>
+                        <option value="second_half">النصف الثاني (16 - 31)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- أزرار سريعة للحضور والإجازات -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="quickAddOvertime()" class="gold-btn p-3.5 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-moon"></i> تسجيل سهرة اليوم الآن
+                </button>
+                <button onclick="quickAddLeave()" class="bg-rose-950/70 hover:bg-rose-900/80 border border-rose-500/40 text-rose-200 p-3.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-calendar-xmark text-rose-400"></i> تسجيل إجازة اليوم
+                </button>
+            </div>
+
+            <!-- بطاقات ملخص الحضور والرواتب والسهرات (محمية بأزرار إظهار مستقلة) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- بطاقة الحضور والإجازات -->
+                <div id="card-attendance" class="glass-panel rounded-2xl p-6 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs font-bold text-zinc-400">الحضور والإجازات (الفترة)</p>
+                                <button onclick="toggleCardPrivacy('card-attendance')" class="text-zinc-400 hover:text-amber-400 transition p-1" title="إظهار / إخفاء التفاصيل">
+                                    <i class="fa-solid fa-eye text-xs privacy-icon"></i>
+                                </button>
+                            </div>
+                            <h3 class="text-3xl font-extrabold text-zinc-100 mt-2 sensitive-data privacy-blur"><span id="dashWorkDays">0</span> يوم حضور</h3>
+                        </div>
+                        <div class="bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 p-3 rounded-xl text-lg"><i class="fa-solid fa-user-check"></i></div>
+                    </div>
+                    <div class="mt-5 pt-3 border-t border-white/10 flex justify-between text-xs font-bold sensitive-data privacy-blur">
+                        <span class="text-rose-400">الإجازات: <span id="dashLeaveDays">0</span> يوم</span>
+                        <span class="text-zinc-400">أيام الفترة: <span id="dashTotalPeriodDays">30</span></span>
+                    </div>
+                </div>
+
+                <!-- بطاقة السهرات وحسابها -->
+                <div id="card-overtime" class="glass-panel rounded-2xl p-6 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs font-bold text-zinc-400">السهرات الإضافية (الفترة)</p>
+                                <button onclick="toggleCardPrivacy('card-overtime')" class="text-zinc-400 hover:text-amber-400 transition p-1" title="إظهار / إخفاء التفاصيل">
+                                    <i class="fa-solid fa-eye text-xs privacy-icon"></i>
+                                </button>
+                            </div>
+                            <h3 class="text-3xl font-extrabold gold-text mt-2 sensitive-data privacy-blur"><span id="dashOvertimeCount">0</span> سهرة</h3>
+                        </div>
+                        <div class="bg-amber-500/15 border border-amber-500/30 gold-text p-3 rounded-xl text-lg"><i class="fa-solid fa-moon"></i></div>
+                    </div>
+                    <div class="mt-5 pt-3 border-t border-white/10 flex justify-between text-xs font-bold sensitive-data privacy-blur">
+                        <span class="text-amber-300">قيمة السهرات: <span id="dashOvertimeMoney">0</span> ج.م</span>
+                        <span class="text-zinc-400">المعامل: <span id="dashOvertimeMult">0.5</span> يوم</span>
+                    </div>
+                </div>
+
+                <!-- بطاقة الراتب المتوقع -->
+                <div id="card-salary" class="glass-panel border-amber-400/40 bg-gradient-to-br from-amber-500/10 via-zinc-900/90 to-black rounded-2xl p-6 relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs font-bold text-amber-200/70">إجمالي المستحق (الراتب + السهر)</p>
+                                <button onclick="toggleCardPrivacy('card-salary')" class="text-zinc-400 hover:text-amber-400 transition p-1" title="إظهار / إخفاء التفاصيل">
+                                    <i class="fa-solid fa-eye text-xs privacy-icon"></i>
+                                </button>
+                            </div>
+                            <h3 class="text-3xl font-extrabold gold-text mt-2 sensitive-data privacy-blur"><span id="dashTotalSalary">0</span> ج.م</h3>
+                        </div>
+                        <div class="bg-amber-400/20 border border-amber-400/40 gold-text p-3 rounded-xl text-lg"><i class="fa-solid fa-wallet"></i></div>
+                    </div>
+                    <div class="mt-5 pt-3 border-t border-amber-500/20 flex justify-between text-xs sensitive-data privacy-blur">
+                        <span class="text-zinc-300">الأساسي للفترة: <span id="dashBasePeriodSalary">0</span></span>
+                        <span class="text-emerald-400">اليومية: <span id="dashDayRate">0</span></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. شاشة مهام التصميم الميكانيكي (TASKS)    -->
+        <!-- ========================================== -->
+        <section id="view-tasks" class="view-section hidden space-y-6">
+            <div class="glass-panel rounded-2xl p-6">
+                <h2 class="text-xl font-extrabold text-zinc-100 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-compass-drafting gold-text"></i>
+                    <span>إضافة مهمة تصميم ميكانيكي جديدة (Time Tracking)</span>
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">اسم المهمة / القطعة الميكانيكية</label>
+                        <input type="text" id="taskName" placeholder="مثال: تصميم اسطمبة حقن / تجميع خط إنتاج..." class="dark-input w-full rounded-xl p-2.5 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">المشروع / العميل</label>
+                        <input type="text" id="taskProject" placeholder="مثال: مشروع مصنع 6 أكتوبر" class="dark-input w-full rounded-xl p-2.5 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">الأولوية</label>
+                        <select id="taskPriority" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold outline-none">
+                            <option value="high">عاجل جداً (أولوية قصوى)</option>
+                            <option value="medium" selected>متوسطة (اعتيادي)</option>
+                            <option value="low">منخفضة</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">تاريخ التسليم المستهدف</label>
+                        <input type="date" id="taskDueDate" class="dark-input w-full rounded-xl p-2.5 text-sm outline-none">
+                    </div>
+                </div>
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <button onclick="createTask(true)" class="gold-btn font-extrabold py-2.5 px-6 rounded-xl text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-play"></i> إضافة وبدء التايمر فوراً
+                    </button>
+                    <button onclick="createTask(false)" class="glass-sub hover:border-amber-400/50 text-zinc-200 font-bold py-2.5 px-6 rounded-xl text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-plus gold-text"></i> إضافة للقائمة فقط
+                    </button>
+                </div>
+            </div>
+
+            <!-- قائمة المهام والتتبع الزمني -->
+            <div class="glass-panel rounded-2xl overflow-hidden">
+                <div class="p-4 bg-black/40 border-b border-amber-500/15 flex flex-wrap justify-between items-center gap-2">
+                    <h3 class="font-bold text-zinc-100">سجل مهام التصميم والوقت المستغرق</h3>
+                    <span class="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">يتم تحديد (عمل عادي / سهر / ترحيل لليوم التالي) تلقائياً</span>
+                </div>
+                <div id="tasksContainer" class="divide-y divide-white/10">
+                    <!-- تُملأ بالجافاسكريبت -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. شاشة الإنتاج والمراحل (PRODUCTION)      -->
+        <!-- ========================================== -->
+        <section id="view-production" class="view-section hidden space-y-6">
+            <div class="glass-panel rounded-2xl p-6 space-y-5">
+                <div class="border-b border-white/10 pb-3 flex flex-wrap justify-between items-center gap-2">
+                    <h2 class="text-xl font-extrabold text-zinc-100 flex items-center gap-2">
+                        <i class="fa-solid fa-industry gold-text"></i>
+                        <span>إدخال أمر تشغيل / أوردر إنتاج جديد</span>
+                    </h2>
+                    <span class="text-xs font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-3 py-1 rounded-full">يمكنك إضافة أكثر من منتج وموديل ومقاس لنفس الأوردر</span>
+                </div>
+
+                <!-- بيانات الأوردر الأساسية -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 glass-sub p-4 rounded-xl">
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">رقم الأوردر / أمر الشغل *</label>
+                        <input type="text" id="orderNumber" placeholder="مثال: ORD-2026-105" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">تاريخ نزول الأوردر *</label>
+                        <input type="date" id="orderDate" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">اسم العميل / الجهة</label>
+                        <input type="text" id="orderClient" placeholder="مثال: شركة النصر الهندسية" class="dark-input w-full rounded-xl p-2.5 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">أولوية التشغيل</label>
+                        <select id="orderPriority" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold outline-none">
+                            <option value="high">عاجل (تسليم سريع)</option>
+                            <option value="medium" selected>عادي</option>
+                            <option value="low">مجدول</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- إضافة بنود (منتجات وموديلات ومقاسات) للأوردر -->
+                <div class="border border-amber-500/30 bg-amber-500/5 rounded-xl p-4 space-y-4">
+                    <h3 class="text-sm font-extrabold gold-text"><i class="fa-solid fa-cubes ml-1"></i> إضافة منتج / موديل داخل الأوردر:</h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">اسم المنتج</label>
+                            <input type="text" id="itemProdName" placeholder="مثال: وحدة تروس / تانك ستانلس" class="dark-input w-full rounded-xl p-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">الموديل / الكود</label>
+                            <input type="text" id="itemModel" placeholder="مثال: MOD-A1" class="dark-input w-full rounded-xl p-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">المقاس / الأبعاد</label>
+                            <input type="text" id="itemSize" placeholder="مثال: 120×80 سم / 2 بوصة" class="dark-input w-full rounded-xl p-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">الكمية</label>
+                            <input type="number" id="itemQty" value="1" min="1" class="dark-input w-full rounded-xl p-2 text-sm font-bold outline-none">
+                        </div>
+                    </div>
+
+                    <!-- اختيار المراحل المخصصة لهذا المنتج تحديداً -->
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-300 mb-2">حدد مراحل التصنيع الخاصة بهذا المنتج فقط (بالترتيب):</label>
+                        <div id="customStagesCheckboxes" class="flex flex-wrap gap-2">
+                            <!-- تُملأ تلقائياً من الإعدادات -->
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <input type="text" id="itemNotes" placeholder="ملاحظات فنية للبند (خامة، سماكة، تشطيب...)" class="dark-input flex-1 min-w-[200px] rounded-xl p-2 text-sm outline-none">
+                        <button onclick="addDraftOrderItem()" class="glass-sub hover:border-amber-400 text-amber-300 font-bold py-2 px-5 rounded-xl text-xs flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> إدراج البند في الأوردر
+                        </button>
+                    </div>
+
+                    <!-- جدول البنود المضافة للأوردر الحالي قبل الحفظ النهائي -->
+                    <div id="draftItemsContainer" class="hidden space-y-2 pt-3 border-t border-amber-500/20">
+                        <p class="text-xs font-extrabold gold-text">البنود المجهزة داخل هذا الأوردر (<span id="draftCount">0</span>):</p>
+                        <div id="draftItemsList" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <button onclick="saveFullProductionOrder()" class="w-full sm:w-auto gold-btn font-extrabold py-3 px-8 rounded-xl text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check-double"></i> اعتماد الأوردر وبدء التتبع في الإنتاج
+                </button>
+            </div>
+
+            <!-- فلتر بحث سريع في الأوردرات -->
+            <div class="glass-panel flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl">
+                <h3 class="font-extrabold text-zinc-200 text-sm px-2">سجل أوردرات الإنتاج النشطة والمكتملة</h3>
+                <input type="text" id="prodSearchInput" onkeyup="renderProductionPage()" placeholder="بحث برقم الأوردر، العميل، الموديل..." class="dark-input rounded-xl px-3 py-1.5 text-xs w-full sm:w-64 outline-none">
+            </div>
+
+            <!-- قائمة أوردرات الإنتاج -->
+            <div id="productionContainer" class="space-y-6">
+                <!-- تُملأ بالجافاسكريبت -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. شاشة السهرات والإجازات (ATTENDANCE)     -->
+        <!-- ========================================== -->
+        <section id="view-attendance" class="view-section hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- قسم تسجيل السهرات -->
+                <div class="glass-panel rounded-2xl p-6 space-y-4">
+                    <h2 class="text-lg font-extrabold gold-text flex items-center gap-2">
+                        <i class="fa-solid fa-moon"></i> تسجيل السهرات الإضافية
+                    </h2>
+                    <button onclick="quickAddOvertime()" class="w-full gold-btn font-extrabold py-3.5 rounded-xl flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus-circle"></i> تسجيل سهرة اليوم الآن
+                    </button>
+                    <div class="pt-3 border-t border-white/10 flex gap-2">
+                        <input type="date" id="manualOvertimeDate" class="dark-input flex-1 rounded-xl p-2 text-sm">
+                        <button onclick="addManualOvertime()" class="glass-sub hover:border-amber-400 text-amber-300 px-4 py-2 rounded-xl text-sm font-bold">إضافة بتاريخ</button>
+                    </div>
+                    <div class="mt-4">
+                        <h4 class="text-xs font-bold text-zinc-400 mb-2">سجل سهرات الفترة المحددة:</h4>
+                        <ul id="overtimeList" class="divide-y divide-white/10 max-h-64 overflow-y-auto glass-sub rounded-xl"></ul>
+                    </div>
+                </div>
+
+                <!-- قسم تسجيل الإجازات -->
+                <div class="glass-panel rounded-2xl p-6 space-y-4">
+                    <h2 class="text-lg font-extrabold text-rose-400 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-xmark"></i> تسجيل الإجازات والغياب
+                    </h2>
+                    <button onclick="quickAddLeave()" class="w-full bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-bold py-3.5 rounded-xl shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-calendar-minus text-rose-400"></i> تسجيل إجازة اليوم
+                    </button>
+                    <div class="pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="date" id="manualLeaveDate" class="dark-input rounded-xl p-2 text-sm">
+                        <select id="leaveType" class="dark-input rounded-xl p-2 text-sm">
+                            <option value="اعتيادية">إجازة اعتيادية</option>
+                            <option value="عارضة">إجازة عارضة</option>
+                            <option value="مرضية">إجازة مرضية</option>
+                            <option value="خصم / بدون أجر">بدون أجر</option>
+                        </select>
+                        <button onclick="addManualLeave()" class="glass-sub hover:border-rose-400 text-rose-300 px-4 py-2 rounded-xl text-sm font-bold">تسجيل الإجازة</button>
+                    </div>
+                    <div class="mt-4">
+                        <h4 class="text-xs font-bold text-zinc-400 mb-2">سجل إجازات الفترة المحددة:</h4>
+                        <ul id="leavesList" class="divide-y divide-white/10 max-h-64 overflow-y-auto glass-sub rounded-xl"></ul>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4.5 شاشة التقارير واستخراج PDF (REPORTS)   -->
+        <!-- ========================================== -->
+        <section id="view-reports" class="view-section hidden space-y-6">
+            <div class="glass-panel rounded-2xl p-6 space-y-5 no-print">
+                <div class="flex flex-wrap justify-between items-center gap-4 border-b border-white/10 pb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-zinc-100 flex items-center gap-2">
+                            <i class="fa-solid fa-file-pdf gold-text"></i>
+                            <span>مركز التقارير الهندسية والإدارية (تصدير PDF)</span>
+                        </h2>
+                        <p class="text-xs text-zinc-400 mt-1">اختر محتوى التقرير وطريقة الترتيب ثم اضغط على تنزيل PDF مباشرة</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="downloadPdfBtn" onclick="exportReportToPDF()" class="gold-btn font-extrabold py-3 px-6 rounded-xl text-sm flex items-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-file-arrow-down"></i> تنزيل ملف PDF مباشرة
+                        </button>
+                        <button onclick="window.print()" class="glass-sub hover:border-amber-400/50 text-zinc-200 font-bold py-3 px-4 rounded-xl text-sm flex items-center gap-2 transition">
+                            <i class="fa-solid fa-print gold-text"></i> طباعة
                         </button>
                     </div>
                 </div>
-            </div>
 
-            <!-- العمود الأيسر: الإحصائيات والتفاصيل -->
-            <div class="md:col-span-2 space-y-6">
-                
-                <!-- بطاقة الفلترة -->
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                    <h2 class="text-lg font-bold mb-4 text-slate-700 flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-600"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
-                        <span>تحديد الفترة لحساب السهرات</span>
-                    </h2>
-                    
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-500 mb-1">السنة</label>
-                            <select id="yearFilter" onchange="renderShifts()" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white"></select>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-500 mb-1">الشهر</label>
-                            <select id="monthFilter" onchange="renderShifts()" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
-                                <option value="0">يناير</option>
-                                <option value="1">فبراير</option>
-                                <option value="2">مارس</option>
-                                <option value="3">أبريل</option>
-                                <option value="4">مايو</option>
-                                <option value="5">يونيو</option>
-                                <option value="6">يوليو</option>
-                                <option value="7">أغسطس</option>
-                                <option value="8">سبتمبر</option>
-                                <option value="9">أكتوبر</option>
-                                <option value="10">نوفمبر</option>
-                                <option value="11">ديسمبر</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-500 mb-1">الفترة</label>
-                            <select id="periodFilter" onchange="renderShifts()" class="w-full border border-slate-300 rounded-lg p-2 outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
-                                <option value="all">كل الشهر (1 إلى النهاية)</option>
-                                <option value="first_half">النصف الأول (1 إلى 15)</option>
-                                <option value="second_half">النصف الثاني (16 إلى النهاية)</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- بطاقة النتيجة -->
-                <div class="bg-indigo-50 rounded-2xl p-6 border border-indigo-200 flex items-center justify-between">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <h3 class="text-indigo-900 font-bold text-xl mb-1">إجمالي السهرات المحسوبة</h3>
-                        <p id="resultText" class="text-indigo-700 text-sm font-medium">جاري الحساب...</p>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">نطاق التقرير</label>
+                        <select id="reportScope" onchange="renderReportPreview()" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold outline-none">
+                            <option value="all">تقرير شامل (التصميم + الإنتاج + الحضور والرواتب)</option>
+                            <option value="engineering">تقرير الهندسة والإنتاج فقط (بدون الرواتب)</option>
+                            <option value="tasks">تقرير مهام التصميم الميكانيكي فقط</option>
+                            <option value="production">تقرير أوردرات الإنتاج والمراحل فقط</option>
+                            <option value="finance">تقرير السهرات والإجازات والرواتب فقط</option>
+                        </select>
                     </div>
-                    <div id="resultCount" class="bg-indigo-600 text-white text-4xl font-bold w-20 h-20 rounded-full flex items-center justify-center shadow-md">
-                        0
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-400 mb-1">ترتيب العناصر داخل التقرير</label>
+                        <select id="reportSort" onchange="renderReportPreview()" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold outline-none">
+                            <option value="priority_date">حسب الأولوية (الأهم فالأقل) ثم التاريخ</option>
+                            <option value="date_desc">حسب التاريخ (الأحدث أولاً)</option>
+                            <option value="date_asc">حسب التاريخ (الأقدم أولاً)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <label class="cursor-pointer glass-sub w-full p-2.5 rounded-xl flex items-center gap-2 text-xs font-bold text-zinc-200">
+                            <input type="checkbox" id="reportIncludeSalaries" onchange="renderReportPreview()" checked class="accent-amber-500 w-4 h-4">
+                            <span>إظهار الأرقام المالية في التقرير</span>
+                        </label>
                     </div>
                 </div>
-
-                <!-- التفاصيل والقائمة -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-                        <h3 class="font-bold text-slate-700">تفاصيل السهرات في الفترة المحددة</h3>
-                    </div>
-                    <ul id="shiftsList" class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto">
-                        <!-- سيتم تعبئة القائمة هنا بواسطة الجافاسكريبت -->
-                    </ul>
-                </div>
-
             </div>
-        </div>
-    </div>
 
-    <!-- كود البرمجة (الجافاسكريبت) -->
+            <!-- معاينة التقرير المنسق للطباعة PDF -->
+            <div id="print-report-area" class="bg-white text-slate-900 rounded-2xl p-6 md:p-10 shadow-2xl space-y-6">
+                <!-- يُملأ تلقائياً بواسطة renderReportPreview() -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4.8 شاشة سلة المحذوفات والاسترجاع (TRASH)  -->
+        <!-- ========================================== -->
+        <section id="view-trash" class="view-section hidden space-y-6">
+            <div class="glass-panel rounded-2xl p-6 space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-3 border-b border-white/10 pb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-zinc-100 flex items-center gap-2">
+                            <i class="fa-solid fa-trash-can-arrow-up text-rose-400"></i>
+                            <span>سلة المحذوفات واسترجاع البيانات</span>
+                        </h2>
+                        <p class="text-xs text-zinc-400 mt-1">أي تاسك، أوردر إنتاج، سهرة، أو إجازة تقوم بحذفها تُحفظ هنا تلقائياً لتتمكن من استرجاعها في أي وقت</p>
+                    </div>
+                    <button onclick="emptyTrashAll()" class="bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-bold py-2 px-4 rounded-xl text-xs flex items-center gap-2">
+                        <i class="fa-solid fa-fire"></i> إفراغ السلة نهائياً
+                    </button>
+                </div>
+
+                <!-- فلتر نوع المحذوفات -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterTrash('all')" class="trash-filter-btn gold-btn px-3.5 py-1.5 rounded-lg text-xs font-extrabold" data-type="all">الكل (<span id="trashCountAll">0</span>)</button>
+                    <button onclick="filterTrash('task')" class="trash-filter-btn glass-sub text-zinc-300 px-3.5 py-1.5 rounded-lg text-xs font-bold" data-type="task">مهام التصميم</button>
+                    <button onclick="filterTrash('production')" class="trash-filter-btn glass-sub text-zinc-300 px-3.5 py-1.5 rounded-lg text-xs font-bold" data-type="production">أوردرات الإنتاج</button>
+                    <button onclick="filterTrash('overtime')" class="trash-filter-btn glass-sub text-zinc-300 px-3.5 py-1.5 rounded-lg text-xs font-bold" data-type="overtime">السهرات</button>
+                    <button onclick="filterTrash('leave')" class="trash-filter-btn glass-sub text-zinc-300 px-3.5 py-1.5 rounded-lg text-xs font-bold" data-type="leave">الإجازات</button>
+                </div>
+
+                <div id="trashContainer" class="divide-y divide-white/10 glass-sub rounded-xl overflow-hidden">
+                    <!-- يُملأ تلقائياً -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 5. شاشة الإعدادات الشاملة (SETTINGS)       -->
+        <!-- ========================================== -->
+        <section id="view-settings" class="view-section hidden space-y-6">
+            <div class="glass-panel rounded-2xl p-6 space-y-6">
+                <div class="border-b border-white/10 pb-4">
+                    <h2 class="text-xl font-extrabold text-zinc-100 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders gold-text"></i>
+                        <span>إعدادات النظام والراتب ومواعيد العمل</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-1">قم بضبط هذه القيم مرة واحدة ليقوم البرنامج بحساب كل شيء تلقائياً</p>
+                </div>
+
+                <!-- إعدادات الراتب والسهرات -->
+                <div>
+                    <h3 class="font-bold gold-text mb-3 text-sm"><i class="fa-solid fa-money-bill-wave ml-1"></i> تفاصيل الراتب وحساب السهرة</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">الراتب الشهري الأساسي (جنيه)</label>
+                            <input type="number" id="setSalary" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">عدد أيام العمل في الشهر (لحساب اليومية)</label>
+                            <input type="number" id="setWorkDaysPerMonth" value="26" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">قيمة السهرة الواحدة (نسبة من اليوم)</label>
+                            <select id="setOvertimeMultiplier" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold">
+                                <option value="0.5">نصف يوم (0.5 × اليومية)</option>
+                                <option value="0.75">ثلاثة أرباع يوم (0.75 × اليومية)</option>
+                                <option value="1">يوم كامل (1.0 × اليومية)</option>
+                                <option value="1.5">يوم ونصف (1.5 × اليومية)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-3 p-3.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-xs font-bold text-amber-200 flex flex-wrap gap-6">
+                        <span>قيمة اليوم الواحد: <span id="previewDayRate" class="text-base gold-text">0</span> ج.م</span>
+                        <span>قيمة السهرة الواحدة: <span id="previewOvertimeRate" class="text-base gold-text">0</span> ج.م</span>
+                    </div>
+                </div>
+
+                <!-- إعدادات مواعيد العمل الرسمية (لتمييز السهر في التاسكات) -->
+                <div class="pt-4 border-t border-white/10">
+                    <h3 class="font-bold text-emerald-400 mb-3 text-sm"><i class="fa-solid fa-clock ml-1"></i> مواعيد العمل الرسمية (لتحديد وقت السهر تلقائياً في التاسكات)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">بداية الدوام الرسمي</label>
+                            <input type="time" id="setWorkStart" value="08:00" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">نهاية الدوام الرسمي (بعده يُعتبر سهراً)</label>
+                            <input type="time" id="setWorkEnd" value="17:00" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-400 mb-1">أيام الإجازة الأسبوعية الثابتة</label>
+                            <select id="setWeekendDay" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold">
+                                <option value="5">الجمعة فقط</option>
+                                <option value="5,6">الجمعة والسبت</option>
+                                <option value="none">بدون إجازة ثابتة</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- إعدادات مراحل الإنتاج -->
+                <div class="pt-4 border-t border-white/10">
+                    <h3 class="font-bold gold-text mb-2 text-sm"><i class="fa-solid fa-layer-group ml-1"></i> مراحل الإنتاج في المصنع / الورشة (افصل بينها بفاصلة ,)</h3>
+                    <input type="text" id="setProdStages" class="dark-input w-full rounded-xl p-2.5 text-sm font-bold" placeholder="تصميم هندسي, مراجعة واعتماد, تجهيز خامات, تشغيل ماكينات, لحام وتجميع, دهان وتشطيب, فحص جودة وتسليم">
+                </div>
+
+                <div class="pt-4 flex flex-wrap justify-between items-center gap-4">
+                    <button onclick="saveSettings()" class="gold-btn font-extrabold py-3 px-8 rounded-xl transition">
+                        <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ كافة الإعدادات
+                    </button>
+                    <button onclick="exportBackup()" class="glass-sub hover:border-amber-400/50 text-zinc-300 font-bold py-2.5 px-4 rounded-xl text-xs">
+                        <i class="fa-solid fa-download ml-1 gold-text"></i> تنزيل نسخة احتياطية من بياناتي
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- البرمجة الكاملة للنظام (JAVASCRIPT)        -->
+    <!-- ========================================== -->
     <script>
-        // 1. استدعاء البيانات المحفوظة أو إنشاء مصفوفة فارغة
-        let shifts = JSON.parse(localStorage.getItem('my_overtime_shifts')) || [];
+        // --- 1. تهيئة قاعدة البيانات المحلية (LocalStorage) ---
+        const DEFAULT_SETTINGS = {
+            salary: 15000,
+            workDaysPerMonth: 26,
+            overtimeMultiplier: 0.5,
+            workStart: "08:00",
+            workEnd: "17:00",
+            weekendDay: "5",
+            prodStages: "تصميم هندسي CAD, مراجعة واعتماد, تجهيز خامات, تشغيل CNC/خراطة, لحام وتجميع, دهان وتشطيب, فحص جودة وتسليم"
+        };
 
-        // إعداد الفلاتر عند تحميل الصفحة
-        const currentDate = new Date();
-        const currentYear = currentDate.getFullYear();
-        const currentMonth = currentDate.getMonth();
+        let appData = JSON.parse(localStorage.getItem('eng_system_v1')) || {
+            settings: DEFAULT_SETTINGS,
+            overtimes: [],   // { id, date }
+            leaves: [],      // { id, date, type }
+            tasks: [],       // { id, name, project, priority, dueDate, createdAt, status: 'active'|'paused'|'completed', sessions: [{start, end, isOvertime, crossedMidnight}] }
+            productions: [], // { id, orderNumber, orderDate, client, priority, items: [{ id, name, model, size, qty, notes, stages: [], currentStageIndex, completed, history: [] }] }
+            trash: []        // { trashId, type: 'task'|'production'|'overtime'|'leave', deletedAt, title, details, payload }
+        };
+        if (!appData.trash) appData.trash = [];
 
-        // تعبئة قائمة السنوات
-        const yearSelect = document.getElementById('yearFilter');
-        for (let i = currentYear - 2; i <= currentYear + 1; i++) {
-            const option = document.createElement('option');
-            option.value = i;
-            option.text = i;
-            if (i === currentYear) option.selected = true;
-            yearSelect.appendChild(option);
+        let currentTrashFilter = 'all';
+
+        let cardPrivacyState = {
+            'card-attendance': true,
+            'card-overtime': true,
+            'card-salary': true
+        };
+        let draftOrderItems = [];    // بنود مؤقتة أثناء إنشاء الأوردر
+
+        function toggleCardPrivacy(cardId) {
+            cardPrivacyState[cardId] = !cardPrivacyState[cardId];
+            applyPrivacyState();
         }
-        // تعيين الشهر الحالي
-        document.getElementById('monthFilter').value = currentMonth;
 
-        // دالة لإظهار التنبيهات
-        function showNotification(message, type = 'success') {
+        function applyPrivacyState() {
+            Object.keys(cardPrivacyState).forEach(cardId => {
+                const card = document.getElementById(cardId);
+                if (!card) return;
+                const isBlurred = cardPrivacyState[cardId];
+                const elements = card.querySelectorAll('.sensitive-data');
+                const icon = card.querySelector('.privacy-icon');
+
+                elements.forEach(el => {
+                    if (isBlurred) {
+                        el.classList.add('privacy-blur');
+                        el.classList.remove('privacy-unblurred');
+                    } else {
+                        el.classList.remove('privacy-blur');
+                        el.classList.add('privacy-unblurred');
+                    }
+                });
+
+                if (icon) {
+                    icon.className = isBlurred ? "fa-solid fa-eye text-xs privacy-icon" : "fa-solid fa-eye-slash text-xs privacy-icon";
+                }
+            });
+        }
+
+        function persistData() {
+            localStorage.setItem('eng_system_v1', JSON.stringify(appData));
+        }
+
+        function notify(msg, type = 'success') {
             const toast = document.getElementById('toast');
-            toast.innerText = message;
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+            
+            toastMsg.innerText = msg;
+            toast.className = 'fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl shadow-2xl text-white z-50 text-center w-11/12 max-w-md font-bold flex items-center justify-center gap-2 show ';
             
             if (type === 'error') {
-                toast.classList.remove('bg-green-500', 'bg-indigo-600');
-                toast.classList.add('bg-red-500');
-            } else if (type === 'info') {
-                toast.classList.remove('bg-green-500', 'bg-red-500');
-                toast.classList.add('bg-indigo-600');
+                toast.classList.add('bg-rose-600');
+                toastIcon.className = 'fa-solid fa-circle-exclamation';
+            } else if (type === 'warning') {
+                toast.classList.add('bg-amber-600');
+                toastIcon.className = 'fa-solid fa-triangle-exclamation';
             } else {
-                toast.classList.remove('bg-red-500', 'bg-indigo-600');
-                toast.classList.add('bg-green-500');
+                toast.classList.add('bg-emerald-600');
+                toastIcon.className = 'fa-solid fa-circle-check';
             }
 
-            toast.classList.add('show');
             setTimeout(() => {
                 toast.classList.remove('show');
-            }, 4000); // يختفي بعد 4 ثواني
+            }, 3500);
         }
 
-        // دالة للتأكد هل تم تسجيل سهرة في نفس اليوم مسبقاً؟
-        function isDuplicate(newDateStr) {
-            const newDateObj = new Date(newDateStr);
-            return shifts.some(shift => {
-                const existingDate = new Date(shift.date);
-                return existingDate.getFullYear() === newDateObj.getFullYear() &&
-                       existingDate.getMonth() === newDateObj.getMonth() &&
-                       existingDate.getDate() === newDateObj.getDate();
+        // --- 3. التنقل بين الشاشات ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            // تحديث أزرار الكمبيوتر
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-zinc-300');
             });
+            const activeNav = document.getElementById(`nav-${tabName}`);
+            if (activeNav) {
+                activeNav.classList.add('tab-active');
+                activeNav.classList.remove('text-zinc-300');
+            }
+
+            // تحديث أزرار الموبايل
+            document.querySelectorAll('.mnav-btn').forEach(btn => {
+                btn.classList.remove('text-amber-400');
+                btn.classList.add('text-zinc-400');
+            });
+            const activeMNav = document.getElementById(`mnav-${tabName}`);
+            if (activeMNav) {
+                activeMNav.classList.add('text-amber-400');
+                activeMNav.classList.remove('text-zinc-400');
+            }
+
+            if (tabName === 'reports') renderReportPreview();
+            updateAllViews();
         }
 
-        // تسجيل سهرة اليوم
-        function addShiftNow() {
-            const now = new Date();
-            if (isDuplicate(now)) {
-                showNotification('لقد قمت بتسجيل سهرة هذا اليوم مسبقاً! الرجاء مراجعة القائمة.', 'error');
-                return;
-            }
-            saveShift(now);
-            showNotification(`تم تسجيل سهرة اليوم (${now.toLocaleDateString('ar-EG')}) بنجاح!`, 'success');
+        // --- 4. إعداد الفلاتر الزمنية ---
+        const now = new Date();
+        const yearSelect = document.getElementById('dashYear');
+        for (let y = now.getFullYear() - 2; y <= now.getFullYear() + 1; y++) {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.text = y;
+            if (y === now.getFullYear()) opt.selected = true;
+            yearSelect.appendChild(opt);
+        }
+        document.getElementById('dashMonth').value = now.getMonth();
+
+        function isDateInFilter(isoDateStr) {
+            const d = new Date(isoDateStr);
+            const y = parseInt(document.getElementById('dashYear').value);
+            const m = parseInt(document.getElementById('dashMonth').value);
+            const p = document.getElementById('dashPeriod').value;
+
+            if (d.getFullYear() !== y || d.getMonth() !== m) return false;
+            const day = d.getDate();
+            if (p === 'first_half') return day >= 1 && day <= 15;
+            if (p === 'second_half') return day >= 16;
+            return true;
         }
 
-        // تسجيل سهرة يدوية
-        function addManualShift() {
-            const dateInput = document.getElementById('manualDateInput').value;
-            if (!dateInput) {
-                showNotification('الرجاء اختيار التاريخ أولاً', 'error');
-                return;
-            }
+        // --- 5. الإعدادات وحساب الرواتب ---
+        function loadSettingsToUI() {
+            const s = appData.settings;
+            document.getElementById('setSalary').value = s.salary;
+            document.getElementById('setWorkDaysPerMonth').value = s.workDaysPerMonth;
+            document.getElementById('setOvertimeMultiplier').value = s.overtimeMultiplier;
+            document.getElementById('setWorkStart').value = s.workStart;
+            document.getElementById('setWorkEnd').value = s.workEnd;
+            document.getElementById('setWeekendDay').value = s.weekendDay;
+            document.getElementById('setProdStages').value = s.prodStages;
+            updateSettingsPreview();
+        }
+
+        function updateSettingsPreview() {
+            const sal = parseFloat(document.getElementById('setSalary').value) || 0;
+            const days = parseFloat(document.getElementById('setWorkDaysPerMonth').value) || 26;
+            const mult = parseFloat(document.getElementById('setOvertimeMultiplier').value) || 0.5;
             
-            const selectedDate = new Date(dateInput);
-            if (isDuplicate(selectedDate)) {
-                showNotification('هذا اليوم مسجل مسبقاً في القائمة!', 'error');
-                return;
-            }
-            saveShift(selectedDate);
-            showNotification(`تم تسجيل السهرة ليوم ${selectedDate.toLocaleDateString('ar-EG')} بنجاح!`, 'success');
-            document.getElementById('manualDateInput').value = ''; // تفريغ الحقل
+            const dayRate = days > 0 ? (sal / days) : 0;
+            const otRate = dayRate * mult;
+            
+            document.getElementById('previewDayRate').innerText = dayRate.toFixed(2);
+            document.getElementById('previewOvertimeRate').innerText = otRate.toFixed(2);
         }
 
-        // حفظ السهرة في الذاكرة وتحديث العرض
-        function saveShift(dateObj) {
-            const newShift = {
-                id: Date.now(), // رقم فريد
-                date: dateObj.toISOString()
+        ['setSalary', 'setWorkDaysPerMonth', 'setOvertimeMultiplier'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateSettingsPreview);
+        });
+
+        function saveSettings() {
+            appData.settings = {
+                salary: parseFloat(document.getElementById('setSalary').value) || 0,
+                workDaysPerMonth: parseInt(document.getElementById('setWorkDaysPerMonth').value) || 26,
+                overtimeMultiplier: parseFloat(document.getElementById('setOvertimeMultiplier').value) || 0.5,
+                workStart: document.getElementById('setWorkStart').value || "08:00",
+                workEnd: document.getElementById('setWorkEnd').value || "17:00",
+                weekendDay: document.getElementById('setWeekendDay').value,
+                prodStages: document.getElementById('setProdStages').value || DEFAULT_SETTINGS.prodStages
             };
-            shifts.push(newShift);
-            // ترتيب من الأحدث للأقدم
-            shifts.sort((a, b) => new Date(b.date) - new Date(a.date));
-            
-            // حفظ في المتصفح
-            localStorage.setItem('my_overtime_shifts', JSON.stringify(shifts));
-            
-            // تحديث الواجهة
-            renderShifts();
+            persistData();
+            populateStageSelect();
+            updateAllViews();
+            notify('تم حفظ الإعدادات وتحديث الحسابات بنجاح!');
         }
 
-        // حذف سهرة
-        function deleteShift(id) {
-            // نستخدم custom UI logic للابتعاد عن alert الافتراضي قدر الامكان، هنا نستخدم confirm بسيط او نحذف مباشرة مع تنبيه
-            shifts = shifts.filter(shift => shift.id !== id);
-            localStorage.setItem('my_overtime_shifts', JSON.stringify(shifts));
-            showNotification('تم حذف السهرة بنجاح.', 'info');
-            renderShifts();
+        function exportBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `backup_engineer_system_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+            notify('تم تحميل النسخة الاحتياطية بنجاح');
         }
 
-        // دالة الفلترة وتحديث الشاشة (تعمل دائماً)
-        function renderShifts() {
-            const selectedYear = parseInt(document.getElementById('yearFilter').value);
-            const selectedMonth = parseInt(document.getElementById('monthFilter').value);
-            const selectedPeriod = document.getElementById('periodFilter').value;
-            const monthName = document.getElementById('monthFilter').options[selectedMonth].text;
+        // --- 6. السهرات والإجازات ---
+        function isSameDay(d1, d2) {
+            return d1.getFullYear() === d2.getFullYear() &&
+                   d1.getMonth() === d2.getMonth() &&
+                   d1.getDate() === d2.getDate();
+        }
 
-            // الفلترة
-            const filteredShifts = shifts.filter(shift => {
-                const d = new Date(shift.date);
-                if (d.getFullYear() !== selectedYear || d.getMonth() !== selectedMonth) return false;
-                
-                const day = d.getDate();
-                if (selectedPeriod === 'first_half') return day >= 1 && day <= 15;
-                if (selectedPeriod === 'second_half') return day >= 16;
-                return true; // في حال all
+        function quickAddOvertime() {
+            registerOvertime(new Date());
+        }
+
+        function addManualOvertime() {
+            const val = document.getElementById('manualOvertimeDate').value;
+            if (!val) return notify('اختر تاريخ السهرة أولاً', 'error');
+            registerOvertime(new Date(val));
+            document.getElementById('manualOvertimeDate').value = '';
+        }
+
+        function registerOvertime(dateObj) {
+            if (appData.overtimes.some(o => isSameDay(new Date(o.date), dateObj))) {
+                return notify('هذا اليوم مسجل كسهرة مسبقاً!', 'error');
+            }
+            appData.overtimes.push({ id: Date.now(), date: dateObj.toISOString() });
+            appData.overtimes.sort((a, b) => new Date(b.date) - new Date(a.date));
+            persistData();
+            updateAllViews();
+            notify(`تم تسجيل سهرة يوم ${dateObj.toLocaleDateString('ar-EG')} بنجاح!`);
+        }
+
+        function deleteOvertime(id) {
+            const item = appData.overtimes.find(o => o.id === id);
+            if (!item) return;
+            moveToTrash('overtime', `سهرة يوم ${new Date(item.date).toLocaleDateString('ar-EG')}`, 'سجل حضور إضافي', item);
+            appData.overtimes = appData.overtimes.filter(o => o.id !== id);
+            persistData();
+            updateAllViews();
+            notify('تم نقل السهرة إلى سلة المحذوفات (يمكنك استرجاعها)', 'warning');
+        }
+
+        function quickAddLeave() {
+            registerLeave(new Date(), 'اعتيادية');
+        }
+
+        function addManualLeave() {
+            const val = document.getElementById('manualLeaveDate').value;
+            const type = document.getElementById('leaveType').value;
+            if (!val) return notify('اختر تاريخ الإجازة أولاً', 'error');
+            registerLeave(new Date(val), type);
+            document.getElementById('manualLeaveDate').value = '';
+        }
+
+        function registerLeave(dateObj, type) {
+            if (appData.leaves.some(l => isSameDay(new Date(l.date), dateObj))) {
+                return notify('هذا اليوم مسجل كإجازة مسبقاً!', 'error');
+            }
+            appData.leaves.push({ id: Date.now(), date: dateObj.toISOString(), type });
+            appData.leaves.sort((a, b) => new Date(b.date) - new Date(a.date));
+            persistData();
+            updateAllViews();
+            notify(`تم تسجيل إجازة (${type}) ليوم ${dateObj.toLocaleDateString('ar-EG')}`);
+        }
+
+        function deleteLeave(id) {
+            const item = appData.leaves.find(l => l.id === id);
+            if (!item) return;
+            moveToTrash('leave', `إجازة (${item.type}) - ${new Date(item.date).toLocaleDateString('ar-EG')}`, 'سجل إجازات', item);
+            appData.leaves = appData.leaves.filter(l => l.id !== id);
+            persistData();
+            updateAllViews();
+            notify('تم نقل الإجازة إلى سلة المحذوفات', 'warning');
+        }
+
+        // --- 7. مهام التصميم الميكانيكي والتتبع الزمني (Time Tracking) ---
+        function checkSessionConditions(startIso, endIso) {
+            const start = new Date(startIso);
+            const end = new Date(endIso);
+            const crossedMidnight = !isSameDay(start, end);
+
+            // مقارنة وقت النهاية مع وقت انتهاء العمل الرسمي
+            const [endH, endM] = appData.settings.workEnd.split(':').map(Number);
+            const officialEnd = new Date(start);
+            officialEnd.setHours(endH, endM, 0, 0);
+
+            const isOvertime = end > officialEnd || crossedMidnight;
+            return { isOvertime, crossedMidnight };
+        }
+
+        function createTask(startImmediately) {
+            const name = document.getElementById('taskName').value.trim();
+            const project = document.getElementById('taskProject').value.trim() || 'عام';
+            const priority = document.getElementById('taskPriority')?.value || 'medium';
+            const dueDate = document.getElementById('taskDueDate').value;
+
+            if (!name) return notify('اكتب اسم مهمة التصميم أولاً', 'error');
+
+            const nowIso = new Date().toISOString();
+            const newTask = {
+                id: Date.now(),
+                name,
+                project,
+                priority,
+                dueDate,
+                createdAt: nowIso,
+                status: startImmediately ? 'active' : 'paused',
+                sessions: startImmediately ? [{ start: nowIso, end: null, isOvertime: false, crossedMidnight: false }] : []
+            };
+
+            appData.tasks.unshift(newTask);
+            persistData();
+            
+            document.getElementById('taskName').value = '';
+            document.getElementById('taskProject').value = '';
+            updateAllViews();
+            notify(startImmediately ? 'تمت الإضافة وبدأ التايمر الآن!' : 'تمت إضافة المهمة للقائمة');
+        }
+
+        function toggleTaskTimer(taskId) {
+            const task = appData.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const nowIso = new Date().toISOString();
+
+            if (task.status === 'active') {
+                // إيقاف مؤقت
+                const lastSession = task.sessions[task.sessions.length - 1];
+                if (lastSession && !lastSession.end) {
+                    lastSession.end = nowIso;
+                    const cond = checkSessionConditions(lastSession.start, nowIso);
+                    lastSession.isOvertime = cond.isOvertime;
+                    lastSession.crossedMidnight = cond.crossedMidnight;
+                }
+                task.status = 'paused';
+                notify('تم إيقاف التايمر مؤقتاً وحفظ الوقت', 'warning');
+            } else {
+                // تشغيل
+                task.sessions.push({ start: nowIso, end: null, isOvertime: false, crossedMidnight: false });
+                task.status = 'active';
+                notify('تم استئناف العمل على المهمة');
+            }
+            persistData();
+            updateAllViews();
+        }
+
+        function completeTask(taskId) {
+            const task = appData.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const nowIso = new Date().toISOString();
+
+            if (task.status === 'active') {
+                const lastSession = task.sessions[task.sessions.length - 1];
+                if (lastSession && !lastSession.end) {
+                    lastSession.end = nowIso;
+                    const cond = checkSessionConditions(lastSession.start, nowIso);
+                    lastSession.isOvertime = cond.isOvertime;
+                    lastSession.crossedMidnight = cond.crossedMidnight;
+                }
+            }
+            task.status = 'completed';
+            persistData();
+            updateAllViews();
+            notify('عاش يا هندسة! تم إنهاء المهمة بنجاح');
+        }
+
+        function deleteTask(taskId) {
+            const task = appData.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            moveToTrash('task', `مهمة تصميم: ${task.name}`, `المشروع: ${task.project} | الوقت: ${formatDuration(getTaskTotalMs(task))}`, task);
+            appData.tasks = appData.tasks.filter(t => t.id !== taskId);
+            persistData();
+            updateAllViews();
+            notify('تم نقل المهمة إلى سلة المحذوفات (يمكنك استرجاعها)', 'warning');
+        }
+
+        function getTaskTotalMs(task) {
+            let total = 0;
+            const nowMs = Date.now();
+            task.sessions.forEach(s => {
+                const startMs = new Date(s.start).getTime();
+                const endMs = s.end ? new Date(s.end).getTime() : nowMs;
+                total += Math.max(0, endMs - startMs);
+            });
+            return total;
+        }
+
+        function formatDuration(ms) {
+            const totalSec = Math.floor(ms / 1000);
+            const hrs = Math.floor(totalSec / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // --- 8. الإنتاج والمراحل ---
+        function getStagesArray() {
+            return appData.settings.prodStages.split(',').map(s => s.trim()).filter(Boolean);
+        }
+
+        function populateStageSelect() {
+            const container = document.getElementById('customStagesCheckboxes');
+            if (!container) return;
+            const stages = getStagesArray();
+            container.innerHTML = stages.map((st, idx) => `
+                <label class="cursor-pointer select-none inline-flex items-center gap-1.5 glass-sub px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-200 hover:border-amber-400/60">
+                    <input type="checkbox" class="stage-checkbox accent-amber-500 w-3.5 h-3.5" value="${st}" checked>
+                    <span>${idx + 1}. ${st}</span>
+                </label>
+            `).join('');
+        }
+
+        function addDraftOrderItem() {
+            const name = document.getElementById('itemProdName').value.trim();
+            const model = document.getElementById('itemModel').value.trim() || 'قياسي';
+            const size = document.getElementById('itemSize').value.trim() || 'قياسي';
+            const qty = parseInt(document.getElementById('itemQty').value) || 1;
+            const notes = document.getElementById('itemNotes').value.trim();
+
+            if (!name) return notify('أدخل اسم المنتج أولاً', 'error');
+
+            const selectedStages = Array.from(document.querySelectorAll('.stage-checkbox:checked')).map(cb => cb.value);
+            if (selectedStages.length === 0) return notify('اختر مرحلة تصنيع واحدة على الأقل لهذا المنتج', 'error');
+
+            draftOrderItems.push({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                name,
+                model,
+                size,
+                qty,
+                notes,
+                stages: selectedStages,
+                currentStageIndex: 0,
+                completed: false,
+                history: []
             });
 
-            // تحديث الرقم الإجمالي
-            document.getElementById('resultCount').innerText = filteredShifts.length;
-            
-            // تحديث النص الوصفي
-            let periodText = 'طوال الشهر';
-            if(selectedPeriod === 'first_half') periodText = 'من يوم 1 إلى 15';
-            if(selectedPeriod === 'second_half') periodText = 'من يوم 16 لآخر الشهر';
-            document.getElementById('resultText').innerText = `في شهر ${monthName} ${selectedYear} (${periodText})`;
+            document.getElementById('itemProdName').value = '';
+            document.getElementById('itemModel').value = '';
+            document.getElementById('itemSize').value = '';
+            document.getElementById('itemQty').value = '1';
+            document.getElementById('itemNotes').value = '';
+            populateStageSelect();
 
-            // تحديث القائمة
-            const listEl = document.getElementById('shiftsList');
-            listEl.innerHTML = ''; // مسح القديم
+            renderDraftItems();
+            notify('تم إدراج البند في قائمة الأوردر');
+        }
 
-            if (filteredShifts.length === 0) {
-                listEl.innerHTML = `
-                    <div class="p-8 text-center text-slate-500">
-                        <p class="font-semibold">لا يوجد سهرات مسجلة في هذه الفترة.</p>
-                    </div>`;
+        function removeDraftItem(id) {
+            draftOrderItems = draftOrderItems.filter(it => it.id !== id);
+            renderDraftItems();
+        }
+
+        function renderDraftItems() {
+            const container = document.getElementById('draftItemsContainer');
+            const list = document.getElementById('draftItemsList');
+            const countEl = document.getElementById('draftCount');
+
+            if (draftOrderItems.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            countEl.innerText = draftOrderItems.length;
+
+            list.innerHTML = draftOrderItems.map(it => `
+                <div class="glass-sub p-2.5 rounded-lg flex flex-wrap justify-between items-center gap-2 text-xs">
+                    <div>
+                        <span class="font-extrabold text-zinc-100">${it.name}</span>
+                        <span class="gold-text font-bold mr-2">[موديل: ${it.model} | مقاس: ${it.size} | كمية: ${it.qty}]</span>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">المراحل (${it.stages.length}): ${it.stages.join(' ← ')}</p>
+                    </div>
+                    <button onclick="removeDraftItem(${it.id})" class="text-rose-400 hover:bg-rose-500/10 p-1.5 rounded-lg"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function saveFullProductionOrder() {
+            const orderNumber = document.getElementById('orderNumber').value.trim();
+            const orderDate = document.getElementById('orderDate').value;
+            const client = document.getElementById('orderClient').value.trim() || 'غير محدد';
+            const priority = document.getElementById('orderPriority')?.value || 'medium';
+
+            if (!orderNumber) return notify('أدخل رقم الأوردر أولاً', 'error');
+            if (!orderDate) return notify('حدد تاريخ نزول الأوردر', 'error');
+            if (draftOrderItems.length === 0) return notify('أضف منتجاً واحداً على الأقل داخل الأوردر أولاً', 'error');
+
+            const nowIso = new Date().toISOString();
+            const finalizedItems = draftOrderItems.map(it => ({
+                ...it,
+                history: [{ stage: it.stages[0], enteredAt: nowIso, leftAt: null }]
+            }));
+
+            appData.productions.unshift({
+                id: Date.now(),
+                orderNumber,
+                orderDate,
+                client,
+                priority,
+                items: finalizedItems
+            });
+
+            persistData();
+            draftOrderItems = [];
+            renderDraftItems();
+            document.getElementById('orderNumber').value = '';
+            document.getElementById('orderClient').value = '';
+            updateAllViews();
+            notify(`تم اعتماد الأوردر #${orderNumber} وبدء التتبع بنجاح!`);
+        }
+
+        function advanceOrderItemStage(orderId, itemId) {
+            const order = appData.productions.find(o => o.id === orderId);
+            if (!order) return;
+            const item = order.items.find(i => i.id === itemId);
+            if (!item || item.completed) return;
+
+            const nowIso = new Date().toISOString();
+            const currentHist = item.history[item.history.length - 1];
+            if (currentHist && !currentHist.leftAt) {
+                currentHist.leftAt = nowIso;
+            }
+
+            if (item.currentStageIndex + 1 < item.stages.length) {
+                item.currentStageIndex += 1;
+                item.history.push({ stage: item.stages[item.currentStageIndex], enteredAt: nowIso, leftAt: null });
+                notify(`تم نقل (${item.name}) إلى مرحلة: ${item.stages[item.currentStageIndex]}`);
+            } else {
+                item.completed = true;
+                notify(`تم الانتهاء من تصنيع (${item.name}) بالكامل!`);
+            }
+
+            persistData();
+            updateAllViews();
+        }
+
+        function deleteProductionOrder(orderId) {
+            const ord = appData.productions.find(o => o.id === orderId);
+            if (!ord) return;
+            moveToTrash('production', `أوردر إنتاج #${ord.orderNumber} (${ord.client})`, `التاريخ: ${ord.orderDate} | عدد البنود: ${(ord.items || []).length}`, ord);
+            appData.productions = appData.productions.filter(o => o.id !== orderId);
+            persistData();
+            updateAllViews();
+            notify('تم نقل الأوردر إلى سلة المحذوفات (يمكنك استرجاعه)', 'warning');
+        }
+
+        // --- 8.5 نظام سلة المحذوفات والاسترجاع (Trash & Restore) ---
+        function moveToTrash(type, title, details, payload) {
+            appData.trash.unshift({
+                trashId: Date.now() + Math.floor(Math.random() * 1000),
+                type,
+                deletedAt: new Date().toISOString(),
+                title,
+                details,
+                payload
+            });
+        }
+
+        function restoreFromTrash(trashId) {
+            const entry = appData.trash.find(item => item.trashId === trashId);
+            if (!entry) return;
+
+            if (entry.type === 'task') {
+                appData.tasks.unshift(entry.payload);
+            } else if (entry.type === 'production') {
+                appData.productions.unshift(entry.payload);
+            } else if (entry.type === 'overtime') {
+                appData.overtimes.push(entry.payload);
+                appData.overtimes.sort((a, b) => new Date(b.date) - new Date(a.date));
+            } else if (entry.type === 'leave') {
+                appData.leaves.push(entry.payload);
+                appData.leaves.sort((a, b) => new Date(b.date) - new Date(a.date));
+            }
+
+            appData.trash = appData.trash.filter(item => item.trashId !== trashId);
+            persistData();
+            updateAllViews();
+            notify(`تم استرجاع (${entry.title}) بنجاح!`);
+        }
+
+        function permanentlyDeleteTrash(trashId) {
+            appData.trash = appData.trash.filter(item => item.trashId !== trashId);
+            persistData();
+            updateAllViews();
+            notify('تم الحذف النهائي من السلة', 'warning');
+        }
+
+        function emptyTrashAll() {
+            if (appData.trash.length === 0) return notify('سلة المحذوفات فارغة بالفعل', 'warning');
+            appData.trash = [];
+            persistData();
+            updateAllViews();
+            notify('تم إفراغ سلة المحذوفات بالكامل', 'warning');
+        }
+
+        function filterTrash(type) {
+            currentTrashFilter = type;
+            document.querySelectorAll('.trash-filter-btn').forEach(btn => {
+                if (btn.getAttribute('data-type') === type) {
+                    btn.classList.add('gold-btn');
+                    btn.classList.remove('glass-sub', 'text-zinc-300');
+                } else {
+                    btn.classList.remove('gold-btn');
+                    btn.classList.add('glass-sub', 'text-zinc-300');
+                }
+            });
+            renderTrashPage();
+        }
+
+        function renderTrashPage() {
+            const countAll = appData.trash.length;
+            const badgeNav = document.getElementById('trashBadgeNav');
+            const countAllEl = document.getElementById('trashCountAll');
+            if (countAllEl) countAllEl.innerText = countAll;
+            if (badgeNav) {
+                badgeNav.innerText = countAll;
+                badgeNav.classList.toggle('hidden', countAll === 0);
+            }
+
+            const container = document.getElementById('trashContainer');
+            if (!container) return;
+
+            const filtered = currentTrashFilter === 'all'
+                ? appData.trash
+                : appData.trash.filter(t => t.type === currentTrashFilter);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-zinc-500 text-sm">سلة المحذوفات فارغة في هذا القسم.</div>`;
                 return;
             }
 
-            filteredShifts.forEach((shift, index) => {
-                const d = new Date(shift.date);
-                const li = document.createElement('li');
-                li.className = "p-4 hover:bg-slate-100 transition-colors flex items-center justify-between";
-                li.innerHTML = `
-                    <div class="flex items-center gap-4">
-                        <div class="bg-indigo-100 text-indigo-700 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">
-                            ${filteredShifts.length - index}
+            const typeLabels = {
+                task: { label: 'مهمة تصميم', color: 'text-amber-300 bg-amber-500/15 border-amber-500/30' },
+                production: { label: 'أوردر إنتاج', color: 'text-sky-300 bg-sky-500/15 border-sky-500/30' },
+                overtime: { label: 'سهرة إضافية', color: 'text-purple-300 bg-purple-500/15 border-purple-500/30' },
+                leave: { label: 'إجازة', color: 'text-rose-300 bg-rose-500/15 border-rose-500/30' }
+            };
+
+            container.innerHTML = filtered.map(item => {
+                const badge = typeLabels[item.type] || { label: 'عنصر', color: 'text-zinc-300 bg-white/10' };
+                const delDate = new Date(item.deletedAt).toLocaleString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                return `
+                    <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/5">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badge.color}">${badge.label}</span>
+                                <span class="font-extrabold text-sm text-zinc-100">${item.title}</span>
+                            </div>
+                            <p class="text-xs text-zinc-400">${item.details} • <span class="text-zinc-500">حُذف في: ${delDate}</span></p>
                         </div>
-                        <div>
-                            <p class="font-bold text-slate-800">
-                                ${d.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                            </p>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="restoreFromTrash(${item.trashId})" class="bg-emerald-600/80 hover:bg-emerald-600 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-rotate-left"></i> استرجاع
+                            </button>
+                            <button onclick="permanentlyDeleteTrash(${item.trashId})" class="bg-rose-950/70 hover:bg-rose-900 border border-rose-500/30 text-rose-300 font-bold px-3 py-1.5 rounded-xl text-xs" title="حذف نهائي">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
                         </div>
                     </div>
-                    <button onclick="deleteShift(${shift.id})" class="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-full transition-colors" title="حذف هذا اليوم">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
-                    </button>
                 `;
-                listEl.appendChild(li);
+            }).join('');
+        }
+
+        // --- 8.8 نظام التقارير المنظمة وتصدير PDF ---
+        function getPriorityWeight(p) {
+            if (p === 'high') return 3;
+            if (p === 'medium') return 2;
+            return 1;
+        }
+
+        function getPriorityBadgeHTML(p) {
+            if (p === 'high') return '<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:6px;font-weight:700;font-size:11px;">عاجل جداً</span>';
+            if (p === 'low') return '<span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:6px;font-weight:700;font-size:11px;">منخفضة</span>';
+            return '<span style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:6px;font-weight:700;font-size:11px;">متوسطة</span>';
+        }
+
+        function renderReportPreview() {
+            const area = document.getElementById('print-report-area');
+            if (!area) return;
+
+            const scope = document.getElementById('reportScope')?.value || 'all';
+            const sortBy = document.getElementById('reportSort')?.value || 'priority_date';
+            const includeSalaries = document.getElementById('reportIncludeSalaries')?.checked ?? true;
+
+            const y = parseInt(document.getElementById('dashYear').value);
+            const m = parseInt(document.getElementById('dashMonth').value);
+            const p = document.getElementById('dashPeriod').value;
+            const monthName = document.getElementById('dashMonth').options[m].text;
+            const periodLabel = p === 'first_half' ? 'النصف الأول (1 - 15)' : p === 'second_half' ? 'النصف الثاني (16 - 31)' : 'الشهر كاملاً';
+
+            // ترتيب المهام
+            let sortedTasks = [...appData.tasks];
+            sortedTasks.sort((a, b) => {
+                if (sortBy === 'priority_date') {
+                    const diff = getPriorityWeight(b.priority) - getPriorityWeight(a.priority);
+                    if (diff !== 0) return diff;
+                    return new Date(b.createdAt) - new Date(a.createdAt);
+                } else if (sortBy === 'date_asc') {
+                    return new Date(a.createdAt) - new Date(b.createdAt);
+                }
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+
+            // ترتيب أوردرات الإنتاج
+            let sortedOrders = [...appData.productions];
+            sortedOrders.sort((a, b) => {
+                if (sortBy === 'priority_date') {
+                    const diff = getPriorityWeight(b.priority) - getPriorityWeight(a.priority);
+                    if (diff !== 0) return diff;
+                    return new Date(b.orderDate) - new Date(a.orderDate);
+                } else if (sortBy === 'date_asc') {
+                    return new Date(a.orderDate) - new Date(b.orderDate);
+                }
+                return new Date(b.orderDate) - new Date(a.orderDate);
+            });
+
+            const filteredOvertimes = appData.overtimes.filter(o => isDateInFilter(o.date));
+            const filteredLeaves = appData.leaves.filter(l => isDateInFilter(l.date));
+            const s = appData.settings;
+            const dayRate = s.workDaysPerMonth > 0 ? (s.salary / s.workDaysPerMonth) : 0;
+            const otMoney = filteredOvertimes.length * dayRate * s.overtimeMultiplier;
+            let baseSal = (p === 'all') ? s.salary : (s.salary / 2);
+            const unpaid = filteredLeaves.filter(l => l.type === 'خصم / بدون أجر').length;
+            baseSal = Math.max(0, baseSal - (unpaid * dayRate));
+
+            let html = `
+                <div style="border-bottom: 3px solid #d4af37; padding-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <h1 style="font-size: 22px; font-weight: 800; color: #09090b; margin: 0;">التقرير الهندسي والإداري الشامل</h1>
+                        <p style="font-size: 13px; color: #52525b; margin-top: 4px;">الفترة: <b>${monthName} ${y} - ${periodLabel}</b></p>
+                    </div>
+                    <div style="text-align: left; font-size: 12px; color: #52525b;">
+                        <p>تاريخ الاستخراج: <b>${new Date().toLocaleDateString('ar-EG')}</b></p>
+                        <p>الترتيب: <b>${sortBy === 'priority_date' ? 'حسب الأولوية والتاريخ' : sortBy === 'date_asc' ? 'الأقدم أولاً' : 'الأحدث أولاً'}</b></p>
+                    </div>
+                </div>
+            `;
+
+            // 1. قسم مهام التصميم الميكانيكي
+            if (scope === 'all' || scope === 'engineering' || scope === 'tasks') {
+                html += `
+                    <div style="margin-top: 24px;">
+                        <h2 style="font-size: 16px; font-weight: 800; color: #18181b; border-right: 4px solid #d4af37; padding-right: 10px; margin-bottom: 12px;">
+                            أولاً: سجل مهام التصميم الميكانيكي (${sortedTasks.length} مهمة)
+                        </h2>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: right;">
+                            <thead>
+                                <tr style="background: #18181b; color: #f4f4f5;">
+                                    <th style="padding: 8px; border: 1px solid #d4d4d8;">#</th>
+                                    <th style="padding: 8px; border: 1px solid #d4d4d8;">المهمة الهندسية</th>
+                                    <th style="padding: 8px; border: 1px solid #d4d4d8;">المشروع</th>
+                                    <th style="padding: 8px; border: 1px solid #d4d4d8;">الأولوية</th>
+                                    <th style="padding: 8px; border: 1px solid #d4d4d8;">تاريخ البدء / التسليم</th>
+                                    <th style="padding: 8px; border: 1px solid #d4d4d8;">الوقت المستغرق</th>
+                                    <th style="padding: 8px; border: 1px solid #d4d4d8;">الحالة</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${sortedTasks.length === 0 ? `<tr><td colspan="7" style="padding:12px;text-align:center;color:#71717a;">لا توجد مهام مسجلة</td></tr>` : sortedTasks.map((t, idx) => `
+                                    <tr style="background: ${idx % 2 === 0 ? '#ffffff' : '#fafafa'};">
+                                        <td style="padding: 8px; border: 1px solid #e4e4e7;">${idx + 1}</td>
+                                        <td style="padding: 8px; border: 1px solid #e4e4e7; font-weight: 700;">${t.name}</td>
+                                        <td style="padding: 8px; border: 1px solid #e4e4e7;">${t.project}</td>
+                                        <td style="padding: 8px; border: 1px solid #e4e4e7;">${getPriorityBadgeHTML(t.priority)}</td>
+                                        <td style="padding: 8px; border: 1px solid #e4e4e7;">${new Date(t.createdAt).toLocaleDateString('ar-EG')} ${t.dueDate ? `← ${t.dueDate}` : ''}</td>
+                                        <td style="padding: 8px; border: 1px solid #e4e4e7; font-family: monospace; font-weight: 700;">${formatDuration(getTaskTotalMs(t))}</td>
+                                        <td style="padding: 8px; border: 1px solid #e4e4e7; font-weight: 700; color: ${t.status === 'completed' ? '#059669' : '#d97706'};">${t.status === 'completed' ? 'مكتملة' : 'قيد العمل'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            // 2. قسم أوردرات الإنتاج والمراحل
+            if (scope === 'all' || scope === 'engineering' || scope === 'production') {
+                html += `
+                    <div style="margin-top: 28px;">
+                        <h2 style="font-size: 16px; font-weight: 800; color: #18181b; border-right: 4px solid #d4af37; padding-right: 10px; margin-bottom: 12px;">
+                            ثانياً: حركة أوردرات الإنتاج والمراحل (${sortedOrders.length} أوردر)
+                        </h2>
+                        ${sortedOrders.length === 0 ? `<p style="font-size:12px;color:#71717a;">لا توجد أوردرات إنتاج مسجلة</p>` : sortedOrders.map(ord => `
+                            <div style="border: 1px solid #d4d4d8; border-radius: 8px; margin-bottom: 14px; overflow: hidden;">
+                                <div style="background: #f4f4f5; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; border-bottom: 1px solid #d4d4d8;">
+                                    <div>
+                                        <strong style="font-size: 13px;">أوردر #${ord.orderNumber}</strong> | العميل: <b>${ord.client}</b> | التاريخ: <b>${ord.orderDate}</b>
+                                    </div>
+                                    <div>${getPriorityBadgeHTML(ord.priority)}</div>
+                                </div>
+                                <table style="width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: right;">
+                                    <thead>
+                                        <tr style="background: #fafafa; color: #3f3f46;">
+                                            <th style="padding: 6px 8px; border-bottom: 1px solid #e4e4e7;">المنتج</th>
+                                            <th style="padding: 6px 8px; border-bottom: 1px solid #e4e4e7;">الموديل</th>
+                                            <th style="padding: 6px 8px; border-bottom: 1px solid #e4e4e7;">المقاس</th>
+                                            <th style="padding: 6px 8px; border-bottom: 1px solid #e4e4e7;">الكمية</th>
+                                            <th style="padding: 6px 8px; border-bottom: 1px solid #e4e4e7;">المرحلة الحالية / التقدم</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${(ord.items || []).map(it => {
+                                            const prog = it.completed ? 100 : Math.round(((it.currentStageIndex + 1) / it.stages.length) * 100);
+                                            return `
+                                                <tr>
+                                                    <td style="padding: 6px 8px; border-bottom: 1px solid #f4f4f5; font-weight: 700;">${it.name}</td>
+                                                    <td style="padding: 6px 8px; border-bottom: 1px solid #f4f4f5;">${it.model}</td>
+                                                    <td style="padding: 6px 8px; border-bottom: 1px solid #f4f4f5;">${it.size}</td>
+                                                    <td style="padding: 6px 8px; border-bottom: 1px solid #f4f4f5; font-weight: 700;">${it.qty}</td>
+                                                    <td style="padding: 6px 8px; border-bottom: 1px solid #f4f4f5; color: ${it.completed ? '#059669' : '#b45309'}; font-weight: 700;">
+                                                        ${it.completed ? 'مكتمل 100%' : `${it.stages[it.currentStageIndex]} (${prog}%)`}
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // 3. قسم الحضور والسهرات والرواتب
+            if (scope === 'all' || scope === 'finance') {
+                html += `
+                    <div style="margin-top: 28px;">
+                        <h2 style="font-size: 16px; font-weight: 800; color: #18181b; border-right: 4px solid #d4af37; padding-right: 10px; margin-bottom: 12px;">
+                            ثالثاً: ملخص السهرات والإجازات ${includeSalaries ? 'والمستحقات المالية' : ''}
+                        </h2>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px;">
+                            <div style="border: 1px solid #e4e4e7; padding: 10px; border-radius: 8px; background: #fafafa;">
+                                <div style="font-size: 11px; color: #71717a;">عدد السهرات الإضافية</div>
+                                <div style="font-size: 18px; font-weight: 800; color: #b45309;">${filteredOvertimes.length} سهرة</div>
+                            </div>
+                            <div style="border: 1px solid #e4e4e7; padding: 10px; border-radius: 8px; background: #fafafa;">
+                                <div style="font-size: 11px; color: #71717a;">عدد أيام الإجازات</div>
+                                <div style="font-size: 18px; font-weight: 800; color: #be123c;">${filteredLeaves.length} يوم</div>
+                            </div>
+                            ${includeSalaries ? `
+                                <div style="border: 1px solid #e4e4e7; padding: 10px; border-radius: 8px; background: #fafafa;">
+                                    <div style="font-size: 11px; color: #71717a;">قيمة السهرات الإضافية</div>
+                                    <div style="font-size: 18px; font-weight: 800; color: #059669;">${Math.round(otMoney).toLocaleString()} ج.م</div>
+                                </div>
+                                <div style="border: 1px solid #d4af37; padding: 10px; border-radius: 8px; background: #fffbeb;">
+                                    <div style="font-size: 11px; color: #92400e;">إجمالي المستحق للفترة</div>
+                                    <div style="font-size: 18px; font-weight: 800; color: #09090b;">${Math.round(baseSal + otMoney).toLocaleString()} ج.م</div>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <p style="font-size: 12px; color: #3f3f46;">
+                            <b>تواريخ السهرات:</b> ${filteredOvertimes.length ? filteredOvertimes.map(o => new Date(o.date).toLocaleDateString('ar-EG')).join(' ، ') : 'لا يوجد'}
+                        </p>
+                        <p style="font-size: 12px; color: #3f3f46; margin-top: 4px;">
+                            <b>تواريخ الإجازات:</b> ${filteredLeaves.length ? filteredLeaves.map(l => `${new Date(l.date).toLocaleDateString('ar-EG')} (${l.type})`).join(' ، ') : 'لا يوجد'}
+                        </p>
+                    </div>
+                `;
+            }
+
+            area.innerHTML = html;
+        }
+
+        function exportReportToPDF() {
+            renderReportPreview();
+            const element = document.getElementById('print-report-area');
+            const btn = document.getElementById('downloadPdfBtn');
+            const originalText = btn ? btn.innerHTML : '';
+
+            if (typeof html2pdf === 'undefined') {
+                notify('يرجى الاتصال بالإنترنت لمرة واحدة لتحميل أداة PDF أو استخدام زر الطباعة', 'warning');
+                window.print();
+                return;
+            }
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري تجهيز الملف...';
+            }
+            notify('جاري إنشاء وتنزيل ملف الـ PDF على جهازك...', 'warning');
+
+            const fileName = `تقرير_المهندس_${new Date().toISOString().slice(0, 10)}.pdf`;
+            const opt = {
+                margin: [10, 10, 10, 10],
+                filename: fileName,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                notify('تم تنزيل ملف الـ PDF بنجاح في مجلد التنزيلات!');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+            }).catch(() => {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }
+                notify('تعذر التحميل المباشر، جاري فتح نافذة الطباعة...', 'warning');
+                window.print();
             });
         }
 
-        // تشغيل العرض لأول مرة عند فتح الصفحة
-        renderShifts();
+        // --- 9. تحديث كافة الشاشات والحسابات ---
+        function updateAllViews() {
+            const y = parseInt(document.getElementById('dashYear').value);
+            const m = parseInt(document.getElementById('dashMonth').value);
+            const p = document.getElementById('dashPeriod').value;
+            const s = appData.settings;
+
+            // 1. حساب أيام الفترة المختارة
+            const daysInMonth = new Date(y, m + 1, 0).getDate();
+            let periodTotalDays = daysInMonth;
+            if (p === 'first_half') periodTotalDays = 15;
+            if (p === 'second_half') periodTotalDays = daysInMonth - 15;
+
+            // فلترة السهرات والإجازات
+            const filteredOvertimes = appData.overtimes.filter(o => isDateInFilter(o.date));
+            const filteredLeaves = appData.leaves.filter(l => isDateInFilter(l.date));
+
+            // حساب الحضور والرواتب
+            const leaveCount = filteredLeaves.length;
+            const overtimeCount = filteredOvertimes.length;
+            const workDays = Math.max(0, periodTotalDays - leaveCount);
+
+            const dayRate = s.workDaysPerMonth > 0 ? (s.salary / s.workDaysPerMonth) : 0;
+            const singleOvertimeRate = dayRate * s.overtimeMultiplier;
+            const overtimeTotalMoney = overtimeCount * singleOvertimeRate;
+
+            // الراتب الأساسي للفترة (إذا كان الشهر كاملاً يأخذ الراتب الأساسي، وإذا كان نصف شهر يأخذ نصفه مطروحاً منه الإجازات غير المدفوعة إن وجدت)
+            let basePeriodSalary = (p === 'all') ? s.salary : (s.salary / 2);
+            // خصم أيام الإجازة "بدون أجر" فقط
+            const unpaidLeaves = filteredLeaves.filter(l => l.type === 'خصم / بدون أجر').length;
+            basePeriodSalary = Math.max(0, basePeriodSalary - (unpaidLeaves * dayRate));
+
+            const totalExpectedSalary = basePeriodSalary + overtimeTotalMoney;
+
+            // تحديث بطاقات صفحة الرواتب والحضور
+            document.getElementById('dashWorkDays').innerText = workDays;
+            document.getElementById('dashLeaveDays').innerText = leaveCount;
+            document.getElementById('dashTotalPeriodDays').innerText = periodTotalDays;
+
+            document.getElementById('dashOvertimeCount').innerText = overtimeCount;
+            document.getElementById('dashOvertimeMoney').innerText = Math.round(overtimeTotalMoney).toLocaleString();
+            document.getElementById('dashOvertimeMult').innerText = s.overtimeMultiplier;
+
+            document.getElementById('dashTotalSalary').innerText = Math.round(totalExpectedSalary).toLocaleString();
+            document.getElementById('dashBasePeriodSalary').innerText = Math.round(basePeriodSalary).toLocaleString();
+            document.getElementById('dashDayRate').innerText = Math.round(dayRate);
+
+            // حساب ساعات التصميم الميكانيكي في الفترة
+            let totalEngMs = 0;
+            appData.tasks.forEach(t => {
+                t.sessions.forEach(sess => {
+                    if (isDateInFilter(sess.start)) {
+                        const st = new Date(sess.start).getTime();
+                        const en = sess.end ? new Date(sess.end).getTime() : Date.now();
+                        totalEngMs += Math.max(0, en - st);
+                    }
+                });
+            });
+            document.getElementById('dashEngHours').innerText = (totalEngMs / 3600000).toFixed(1);
+            document.getElementById('dashCompletedTasks').innerText = appData.tasks.filter(t => t.status === 'completed').length;
+            document.getElementById('dashActiveTasks').innerText = appData.tasks.filter(t => t.status !== 'completed').length;
+
+            // إحصائيات أوردرات الإنتاج في الرئيسية
+            const completedOrdersCount = appData.productions.filter(ord => (ord.items || []).length > 0 && ord.items.every(i => i.completed)).length;
+            const activeOrdersCount = appData.productions.length - completedOrdersCount;
+            document.getElementById('dashActiveOrders').innerText = activeOrdersCount;
+            document.getElementById('dashCompletedOrders').innerText = completedOrdersCount;
+
+            // تحديث ملخصات الشاشة الرئيسية وبقية الصفحات
+            renderDashboardSummaries();
+            renderAttendanceLists(filteredOvertimes, filteredLeaves);
+            renderTasksPage();
+            renderProductionPage();
+            renderTrashPage();
+            applyPrivacyState();
+        }
+
+        function renderDashboardSummaries() {
+            // 1. ملخص المهام الهندسية في الرئيسية
+            const dashTasksEl = document.getElementById('dashTasksList');
+            const activeTasks = appData.tasks.filter(t => t.status !== 'completed');
+            if (activeTasks.length === 0) {
+                dashTasksEl.innerHTML = `<div class="p-6 text-center text-xs text-zinc-500">لا توجد مهام تصميم نشطة حالياً</div>`;
+            } else {
+                dashTasksEl.innerHTML = activeTasks.slice(0, 5).map(t => `
+                    <div class="glass-sub p-3 rounded-xl flex items-center justify-between gap-3">
+                        <div>
+                            <p class="font-bold text-sm text-zinc-100">${t.name}</p>
+                            <p class="text-[11px] text-zinc-400">${t.project} ${t.dueDate ? `• تسليم: ${t.dueDate}` : ''}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-bold gold-text bg-black/60 px-2.5 py-1 rounded-lg border border-amber-500/20 live-timer" data-taskid="${t.id}">
+                                ${formatDuration(getTaskTotalMs(t))}
+                            </span>
+                            <button onclick="toggleTaskTimer(${t.id})" class="w-8 h-8 rounded-lg flex items-center justify-center text-xs ${t.status === 'active' ? 'bg-amber-500 text-black' : 'bg-white/10 text-amber-300 hover:bg-white/20'}">
+                                <i class="fa-solid ${t.status === 'active' ? 'fa-pause' : 'fa-play'}"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 2. ملخص تحركات الإنتاج في الرئيسية
+            const dashProdEl = document.getElementById('dashProdList');
+            const activeOrders = appData.productions.filter(ord => !(ord.items || []).every(i => i.completed));
+            if (activeOrders.length === 0) {
+                dashProdEl.innerHTML = `<div class="p-6 text-center text-xs text-zinc-500">لا توجد أوردرات قيد التشغيل حالياً</div>`;
+            } else {
+                dashProdEl.innerHTML = activeOrders.slice(0, 5).map(ord => {
+                    const items = ord.items || [];
+                    const doneCount = items.filter(i => i.completed).length;
+                    const activeItem = items.find(i => !i.completed);
+                    return `
+                        <div class="glass-sub p-3 rounded-xl space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <span class="font-extrabold text-xs gold-text">أوردر #${ord.orderNumber} <span class="text-zinc-400 font-normal">(${ord.client})</span></span>
+                                <span class="text-[11px] font-bold text-zinc-300 bg-white/5 px-2 py-0.5 rounded">${doneCount}/${items.length} بنود</span>
+                            </div>
+                            ${activeItem ? `
+                                <p class="text-xs text-zinc-200 font-bold">
+                                    ${activeItem.name} <span class="text-zinc-400 font-normal">[${activeItem.model}]</span>
+                                    <span class="text-amber-400 mr-1">← ${activeItem.stages[activeItem.currentStageIndex]}</span>
+                                </p>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderAttendanceLists(overtimes, leaves) {
+            const otList = document.getElementById('overtimeList');
+            otList.innerHTML = overtimes.length === 0
+                ? `<li class="p-4 text-center text-xs text-zinc-500">لا توجد سهرات مسجلة في هذه الفترة</li>`
+                : overtimes.map(o => `
+                    <li class="p-3 flex justify-between items-center text-sm hover:bg-white/5">
+                        <span class="font-bold text-zinc-200">${new Date(o.date).toLocaleDateString('ar-EG', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+                        <button onclick="deleteOvertime(${o.id})" class="text-rose-400 hover:bg-rose-500/10 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                    </li>
+                `).join('');
+
+            const lvList = document.getElementById('leavesList');
+            lvList.innerHTML = leaves.length === 0
+                ? `<li class="p-4 text-center text-xs text-zinc-500">لا توجد إجازات في هذه الفترة</li>`
+                : leaves.map(l => `
+                    <li class="p-3 flex justify-between items-center text-sm hover:bg-white/5">
+                        <div>
+                            <span class="font-bold text-zinc-200">${new Date(l.date).toLocaleDateString('ar-EG', { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+                            <span class="mr-2 text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full font-bold">${l.type}</span>
+                        </div>
+                        <button onclick="deleteLeave(${l.id})" class="text-rose-400 hover:bg-rose-500/10 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                    </li>
+                `).join('');
+        }
+
+        function renderTasksPage() {
+            const container = document.getElementById('tasksContainer');
+            if (appData.tasks.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-zinc-500 text-sm">لم تقم بإضافة أي مهام تصميم بعد. ابدأ بإضافة مهمة بالأعلى!</div>`;
+                return;
+            }
+
+            container.innerHTML = appData.tasks.map(t => {
+                const totalMs = getTaskTotalMs(t);
+                const hasOvertimeSession = t.sessions.some(s => s.isOvertime);
+                const hasMidnightCross = t.sessions.some(s => s.crossedMidnight);
+                const startDateStr = new Date(t.createdAt).toLocaleString('ar-EG', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+                return `
+                    <div class="p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 ${t.status === 'active' ? 'bg-amber-500/5' : ''}">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-extrabold text-base text-zinc-100">${t.name}</span>
+                                <span class="text-xs bg-white/10 text-zinc-300 px-2.5 py-0.5 rounded-full font-bold">${t.project}</span>
+                                ${t.priority === 'high' ? '<span class="text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full font-bold">عاجل جداً</span>' : t.priority === 'low' ? '<span class="text-xs bg-white/5 text-zinc-400 px-2 py-0.5 rounded-full">منخفضة</span>' : ''}
+                                ${t.status === 'completed' ? '<span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-bold">مكتملة ✓</span>' : ''}
+                                ${hasOvertimeSession ? '<span class="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold"><i class="fa-solid fa-moon"></i> تخللها سهر إضافي</span>' : ''}
+                                ${hasMidnightCross ? '<span class="text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2.5 py-0.5 rounded-full font-bold"><i class="fa-solid fa-forward"></i> امتدت لليوم التالي</span>' : ''}
+                            </div>
+                            <p class="text-xs text-zinc-400">
+                                <i class="fa-regular fa-calendar ml-1"></i> فُتحت: ${startDateStr} 
+                                ${t.dueDate ? ` | <span class="text-rose-400 font-bold">المستهدف: ${t.dueDate}</span>` : ''}
+                                | عدد الجلسات: ${t.sessions.length}
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="bg-black/70 border border-amber-500/30 gold-text font-mono font-bold px-4 py-2 rounded-xl text-base live-timer" data-taskid="${t.id}">
+                                ${formatDuration(totalMs)}
+                            </div>
+                            ${t.status !== 'completed' ? `
+                                <button onclick="toggleTaskTimer(${t.id})" class="px-4 py-2 rounded-xl text-xs font-extrabold shadow ${t.status === 'active' ? 'bg-amber-500 text-black hover:bg-amber-400' : 'gold-btn'}">
+                                    <i class="fa-solid ${t.status === 'active' ? 'fa-pause' : 'fa-play'} ml-1"></i> ${t.status === 'active' ? 'إيقاف مؤقت' : 'استئناف'}
+                                </button>
+                                <button onclick="completeTask(${t.id})" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600/80 hover:bg-emerald-600 text-white border border-emerald-400/30 shadow">
+                                    <i class="fa-solid fa-check ml-1"></i> إنهاء
+                                </button>
+                            ` : ''}
+                            <button onclick="deleteTask(${t.id})" class="p-2 text-rose-400 hover:bg-rose-500/10 rounded-xl" title="حذف">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderProductionPage() {
+            const container = document.getElementById('productionContainer');
+            const query = (document.getElementById('prodSearchInput')?.value || '').toLowerCase();
+
+            const filteredOrders = appData.productions.filter(ord => {
+                if (!query) return true;
+                const inHeader = (ord.orderNumber || '').toLowerCase().includes(query) || (ord.client || '').toLowerCase().includes(query);
+                const inItems = (ord.items || []).some(it => (it.name || '').toLowerCase().includes(query) || (it.model || '').toLowerCase().includes(query));
+                return inHeader || inItems;
+            });
+
+            if (filteredOrders.length === 0) {
+                container.innerHTML = `<div class="glass-panel rounded-2xl p-8 text-center text-zinc-500 text-sm">لا توجد أوردرات إنتاج مطابقة للبحث.</div>`;
+                return;
+            }
+
+            container.innerHTML = filteredOrders.map(ord => {
+                const items = ord.items || [];
+                const allDone = items.length > 0 && items.every(i => i.completed);
+
+                return `
+                    <div class="glass-panel rounded-2xl ${allDone ? 'border-emerald-500/40' : 'border-amber-500/25'} overflow-hidden">
+                        <!-- ترويسة الأوردر -->
+                        <div class="bg-black/60 border-b border-white/10 text-white p-4 flex flex-wrap justify-between items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span class="gold-btn font-extrabold px-3 py-1 rounded-lg text-sm">أوردر #${ord.orderNumber}</span>
+                                ${ord.priority === 'high' ? '<span class="text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2.5 py-0.5 rounded-full font-bold">أولوية قصوى</span>' : ''}
+                                <span class="text-xs text-zinc-300"><i class="fa-regular fa-calendar ml-1 gold-text"></i> التاريخ: <b>${ord.orderDate}</b></span>
+                                <span class="text-xs text-zinc-300"><i class="fa-solid fa-building ml-1 gold-text"></i> العميل: <b>${ord.client}</b></span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full ${allDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
+                                    ${allDone ? 'الأوردر مكتمل بالكامل ✓' : `قيد التنفيذ (${items.filter(i=>i.completed).length}/${items.length})`}
+                                </span>
+                                <button onclick="deleteProductionOrder(${ord.id})" class="text-rose-400 hover:text-rose-300 p-1" title="حذف الأوردر"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- بنود وموديلات الأوردر -->
+                        <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${items.map(item => {
+                                const progress = item.completed ? 100 : Math.round(((item.currentStageIndex + 1) / item.stages.length) * 100);
+                                const currentHist = item.history[item.history.length - 1];
+                                const stageHours = currentHist ? ((Date.now() - new Date(currentHist.enteredAt).getTime()) / 3600000).toFixed(1) : 0;
+
+                                return `
+                                    <div class="glass-sub rounded-xl p-4 flex flex-col justify-between space-y-3">
+                                        <div>
+                                            <div class="flex justify-between items-start gap-2">
+                                                <div>
+                                                    <h4 class="font-extrabold text-sm text-zinc-100">${item.name}</h4>
+                                                    <div class="flex flex-wrap gap-2 mt-1.5 text-[11px] font-bold">
+                                                        <span class="bg-amber-500/15 text-amber-300 border border-amber-500/25 px-2 py-0.5 rounded">موديل: ${item.model}</span>
+                                                        <span class="bg-white/10 text-zinc-300 px-2 py-0.5 rounded">مقاس: ${item.size}</span>
+                                                        <span class="bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded">كمية: ${item.qty}</span>
+                                                    </div>
+                                                    ${item.notes ? `<p class="text-[11px] text-zinc-400 mt-1.5"><i class="fa-solid fa-circle-info ml-1 gold-text"></i>${item.notes}</p>` : ''}
+                                                </div>
+                                            </div>
+
+                                            <!-- شريط تقدم المراحل المخصصة لهذا المنتج -->
+                                            <div class="mt-3 space-y-1.5">
+                                                <div class="flex justify-between text-xs font-bold">
+                                                    <span class="${item.completed ? 'text-emerald-400' : 'gold-text'}">
+                                                        ${item.completed ? 'تم الانتهاء من جميع المراحل ✓' : `المرحلة (${item.currentStageIndex + 1}/${item.stages.length}): ${item.stages[item.currentStageIndex]}`}
+                                                    </span>
+                                                    <span class="text-zinc-300">${progress}%</span>
+                                                </div>
+                                                <div class="w-full bg-black/60 rounded-full h-2 border border-white/5">
+                                                    <div class="${item.completed ? 'bg-emerald-500' : 'bg-gradient-to-l from-amber-300 to-amber-600'} h-2 rounded-full transition-all" style="width: ${progress}%"></div>
+                                                </div>
+                                                ${!item.completed ? `<p class="text-[11px] text-zinc-400">في هذه المرحلة منذ: <b class="text-zinc-200">${stageHours} ساعة</b></p>` : ''}
+                                            </div>
+                                        </div>
+
+                                        <!-- سجل المراحل -->
+                                        <div class="bg-black/40 rounded-lg p-2.5 max-h-24 overflow-y-auto space-y-1 border border-white/5">
+                                            ${item.history.map(h => `
+                                                <div class="text-[11px] flex justify-between text-zinc-300">
+                                                    <span>• ${h.stage}</span>
+                                                    <span class="text-zinc-500">${new Date(h.enteredAt).toLocaleDateString('ar-EG', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}</span>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+
+                                        ${!item.completed ? `
+                                            <button onclick="advanceOrderItemStage(${ord.id}, ${item.id})" class="w-full gold-btn font-extrabold py-2 rounded-lg text-xs flex items-center justify-center gap-2 transition">
+                                                <span>إنهاء المرحلة والانتقال للتالية</span>
+                                                <i class="fa-solid fa-arrow-left"></i>
+                                            </button>
+                                        ` : `
+                                            <div class="w-full bg-emerald-500/15 text-emerald-300 font-bold py-1.5 rounded-lg text-xs text-center border border-emerald-500/30">
+                                                جاهز للتسليم ✓
+                                            </div>
+                                        `}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // تحديث العدادات الحية كل ثانية للمهام النشطة
+        setInterval(() => {
+            document.querySelectorAll('.live-timer').forEach(el => {
+                const tid = parseInt(el.getAttribute('data-taskid'));
+                const task = appData.tasks.find(t => t.id === tid);
+                if (task && task.status === 'active') {
+                    el.innerText = formatDuration(getTaskTotalMs(task));
+                }
+            });
+        }, 1000);
+
+        // --- التشغيل الأولي عند فتح الصفحة ---
+        window.onload = function() {
+            const orderDateEl = document.getElementById('orderDate');
+            if (orderDateEl) orderDateEl.value = new Date().toISOString().slice(0, 10);
+            loadSettingsToUI();
+            populateStageSelect();
+            updateAllViews();
+        };
     </script>
 </body>
 </html>
