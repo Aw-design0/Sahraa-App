@@ -586,7 +586,7 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button id="downloadPdfBtn" onclick="exportReportToPDF()" class="gold-btn font-extrabold py-3 px-6 rounded-xl text-sm flex items-center gap-2 transition active:scale-95">
-                            <i class="fa-solid fa-file-arrow-down"></i> تنزيل ملف PDF مباشرة
+                            <i class="fa-solid fa-file-arrow-down"></i> تنزيل / مشاركة PDF
                         </button>
                         <button onclick="window.print()" class="glass-sub hover:border-amber-400/50 text-zinc-200 font-bold py-3 px-4 rounded-xl text-sm flex items-center gap-2 transition">
                             <i class="fa-solid fa-print gold-text"></i> طباعة
@@ -1025,7 +1025,6 @@
             const end = new Date(endIso);
             const crossedMidnight = !isSameDay(start, end);
 
-            // مقارنة وقت النهاية مع وقت انتهاء العمل الرسمي
             const [endH, endM] = appData.settings.workEnd.split(':').map(Number);
             const officialEnd = new Date(start);
             officialEnd.setHours(endH, endM, 0, 0);
@@ -1069,7 +1068,6 @@
             const nowIso = new Date().toISOString();
 
             if (task.status === 'active') {
-                // إيقاف مؤقت
                 const lastSession = task.sessions[task.sessions.length - 1];
                 if (lastSession && !lastSession.end) {
                     lastSession.end = nowIso;
@@ -1080,7 +1078,6 @@
                 task.status = 'paused';
                 notify('تم إيقاف التايمر مؤقتاً وحفظ الوقت', 'warning');
             } else {
-                // تشغيل
                 task.sessions.push({ start: nowIso, end: null, isOvertime: false, crossedMidnight: false });
                 task.status = 'active';
                 notify('تم استئناف العمل على المهمة');
@@ -1251,7 +1248,7 @@
             document.getElementById('orderNumber').value = '';
             document.getElementById('orderClient').value = '';
             updateAllViews();
-            notify(`تم اعتماد الأوردر #${orderNumber} وبدء التتبع بنجاح!`);
+            notify(`تم اعتماد الأوردر #${orderNumber} وبدء التتبع في الإنتاج بنجاح!`);
         }
 
         function advanceOrderItemStage(orderId, itemId) {
@@ -1622,7 +1619,7 @@
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري تجهيز الملف...';
             }
-            notify('جاري إنشاء وتنزيل ملف الـ PDF على جهازك...', 'warning');
+            notify('جاري إنشاء ملف الـ PDF للتطبيق...', 'warning');
 
             const fileName = `تقرير_المهندس_${new Date().toISOString().slice(0, 10)}.pdf`;
             const opt = {
@@ -1633,18 +1630,51 @@
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
-            html2pdf().set(opt).from(element).save().then(() => {
-                notify('تم تنزيل ملف الـ PDF بنجاح في مجلد التنزيلات!');
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = originalText;
+            html2pdf().set(opt).from(element).toPdf().get('pdf').then(async function (pdf) {
+                try {
+                    const pdfBlob = pdf.output('blob');
+                    const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+                    // 1. محاولة استخدام مشاركة/حفظ النظام الأصلية (الأفضل لتطبيقات الموبايل WebView)
+                    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                        await navigator.share({
+                            files: [pdfFile],
+                            title: fileName,
+                            text: 'التقرير الهندسي والإداري الشامل'
+                        });
+                        notify('تم تجهيز الملف! اختر الحفظ أو المشاركة من القائمة');
+                    } else {
+                        // 2. استخدام رابط Base64 Data URI لتجاوز حظر blob: في تطبيقات APK
+                        const dataUri = pdf.output('datauristring');
+                        const link = document.createElement('a');
+                        link.href = dataUri;
+                        link.download = fileName;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        notify('تم تصدير ملف الـ PDF بنجاح!');
+                    }
+                } catch (err) {
+                    // حل بديل في حال إلغاء المشاركة أو تقييد التحميل في WebView
+                    const dataUri = pdf.output('datauristring');
+                    const win = window.open();
+                    if (win) {
+                        win.document.write(`<iframe src="${dataUri}" frameborder="0" style="border:0; top:0; left:0; bottom:0; right:0; width:100%; height:100%;" allowfullscreen></iframe>`);
+                    } else {
+                        window.location.href = dataUri;
+                    }
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                    }
                 }
             }).catch(() => {
                 if (btn) {
                     btn.disabled = false;
                     btn.innerHTML = originalText;
                 }
-                notify('تعذر التحميل المباشر، جاري فتح نافذة الطباعة...', 'warning');
+                notify('تعذر التصدير التلقائي، جاري فتح نافذة الطباعة...', 'warning');
                 window.print();
             });
         }
@@ -1675,9 +1705,7 @@
             const singleOvertimeRate = dayRate * s.overtimeMultiplier;
             const overtimeTotalMoney = overtimeCount * singleOvertimeRate;
 
-            // الراتب الأساسي للفترة (إذا كان الشهر كاملاً يأخذ الراتب الأساسي، وإذا كان نصف شهر يأخذ نصفه مطروحاً منه الإجازات غير المدفوعة إن وجدت)
             let basePeriodSalary = (p === 'all') ? s.salary : (s.salary / 2);
-            // خصم أيام الإجازة "بدون أجر" فقط
             const unpaidLeaves = filteredLeaves.filter(l => l.type === 'خصم / بدون أجر').length;
             basePeriodSalary = Math.max(0, basePeriodSalary - (unpaidLeaves * dayRate));
 
